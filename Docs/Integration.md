@@ -425,6 +425,27 @@ oauthswift.authorize(withCallbackURL: "myapp://oauth-callback") { result in
 
 The callback URL, the handlers, the requests with `oauthswift.client` and the storage work the same way. There is no refresh token with OAuth 1.0a.
 
+#### A provider which displays a verification code
+
+An application which cannot receive a callback URL (a plugin or a command line tool for instance) gives `oob` as callback URL. The provider then displays a verification code at the end of the sign-in instead of redirecting. Ask the user for this code and give it to `authorize(withVerifier:)`:
+
+```swift
+oauthswift.authorize(withCallbackURL: "oob") { result in
+    // called once the verification code is given, with the tokens or the error
+    switch result {
+    case .success(let (credential, _, _)):
+        print(credential.oauthToken, credential.oauthTokenSecret)
+    case .failure(let error):
+        print(error.localizedDescription)
+    }
+}
+
+// later, when the user has typed the code displayed by the provider
+let isWaiting = oauthswift.authorize(withVerifier: code)
+```
+
+`authorize(withVerifier:)` returns `false` and does nothing when no authorization waits for a code. Call `oauthswift.cancel()` if the user gives up.
+
 ## Errors
 
 The failures are `OAuthSwiftError` values.

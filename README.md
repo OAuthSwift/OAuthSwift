@@ -159,6 +159,26 @@ let handle = oauthswift.authorize(
 }
 ```
 
+### OAuth1 with a verification code (out-of-band)
+
+When the application cannot receive a callback URL, give `oob` as callback URL. The provider displays a verification code at the end of the sign-in: ask the user for it and give it to `authorize(withVerifier:)`.
+
+```swift
+// authorize: the completion handler is called once the verification code is given
+oauthswift.authorize(withCallbackURL: "oob") { result in
+    switch result {
+    case .success(let (credential, response, parameters)):
+      print(credential.oauthToken)
+      print(credential.oauthTokenSecret)
+    case .failure(let error):
+      print(error.localizedDescription)
+    }
+}
+
+// later, when the user has typed the code displayed by the provider
+oauthswift.authorize(withVerifier: code)
+```
+
 ### OAuth1 without authorization
 
 No urls to specify here

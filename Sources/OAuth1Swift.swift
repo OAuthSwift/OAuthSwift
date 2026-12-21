@@ -29,6 +29,9 @@ open class OAuth1Swift: OAuthSwift {
     /// Encode token using RFC3986
     open var useRFC3986ToEncodeToken: Bool = false
 
+    /// Finishes the authorization which waits for its callback with a verifier, see `authorize(withVerifier:)`
+    private var verifierHandler: ((String) -> Void)?
+
     var consumerKey: String
     var consumerSecret: String
     var requestTokenUrl: String
@@ -79,6 +82,7 @@ open class OAuth1Swift: OAuthSwift {
             completion(.failure(.encodingError(urlString: url.string)))
             return nil
         }
+        self.verifierHandler = nil
         let completionHandler: TokenCompletionHandler = { [unowned self] result in
             switch result {
             case .success(let (credential, _, _)):
@@ -111,6 +115,12 @@ open class OAuth1Swift: OAuthSwift {
                         return
                     }
                 }
+                // The verifier can also be given by the application, see `authorize(withVerifier:)`
+                self.verifierHandler = { [weak self] verifier in
+                    guard let this = self else { OAuthSwift.retainError(completion); return }
+                    this.client.credential.oauthVerifier = verifier
+                    this.postOAuthAccessTokenWithRequestToken(headers: headers, sendVerifier: true, completionHandler: completion)
+                }
                 // 2. Authorize
                 if let token = self.encode(token: credential.oauthToken) {
                     var urlString = self.authorizeUrl + (self.authorizeUrl.contains("?") ? "&" : "?")
@@ -136,6 +146,33 @@ open class OAuth1Swift: OAuthSwift {
 
         self.postOAuthRequestToken(callbackURL: callbackURL, headers: headers, completionHandler: completionHandler)
         return self
+    }
+
+    /// Finishes an authorization with the verification code that the provider displays to the user
+    /// (out-of-band or PIN-based authorization), for an application which cannot receive a callback URL.
+    ///
+    /// Start with `authorize(withCallbackURL: "oob")`. At the end of the sign-in, the provider displays a code
+    /// instead of redirecting to a callback URL. Ask the user for this code and give it to this function:
+    /// the access token is requested, and the result is given to the completion handler of `authorize(withCallbackURL:)`.
+    ///
+    /// - Parameter verifier: the code displayed by the provider, sent as `oauth_verifier`.
+    /// - Returns: `false` if no authorization is waiting for a verifier, and nothing is done:
+    ///   `authorize(withCallbackURL:)` was not called, the sign-in page is not opened yet,
+    ///   or the authorization is finished or cancelled.
+    @discardableResult
+    open func authorize(withVerifier verifier: String) -> Bool {
+        guard let handler = self.verifierHandler else {
+            return false
+        }
+        self.removeCallbackNotificationObserver()
+        handler(verifier)
+        return true
+    }
+
+    // The authorization waits for a verifier as long as it waits for its callback
+    public override func removeCallbackNotificationObserver() {
+        self.verifierHandler = nil
+        super.removeCallbackNotificationObserver()
     }
 
     private func encode(token: String) -> String? {
@@ -176,10 +213,10 @@ open class OAuth1Swift: OAuthSwift {
     }
 
     // 3. Get Access token
-    func postOAuthAccessTokenWithRequestToken(headers: OAuthSwift.Headers? = nil, completionHandler completion: @escaping TokenCompletionHandler) {
+    func postOAuthAccessTokenWithRequestToken(headers: OAuthSwift.Headers? = nil, sendVerifier: Bool = false, completionHandler completion: @escaping TokenCompletionHandler) {
         var parameters = [String: Any]()
         parameters["oauth_token"] = self.client.credential.oauthToken
-        if !self.allowMissingOAuthVerifier {
+        if sendVerifier || !self.allowMissingOAuthVerifier {
             parameters["oauth_verifier"] = self.client.credential.oauthVerifier
         }
 

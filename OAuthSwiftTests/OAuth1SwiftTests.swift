@@ -11,6 +11,20 @@ import XCTest
 
 
 let DefaultTimeout: TimeInterval = 10
+
+/// Opens no page: the provider would display the verifier to the user
+private class OutOfBandURLHandler: NSObject, OAuthSwiftURLHandlerType {
+    let opened: (URL) -> Void
+
+    init(opened: @escaping (URL) -> Void) {
+        self.opened = opened
+    }
+
+    func handle(_ url: URL) {
+        self.opened(url)
+    }
+}
+
 class OAuth1SwiftTests: XCTestCase {
     
     static let server = TestServer()
@@ -65,6 +79,127 @@ class OAuth1SwiftTests: XCTestCase {
         XCTAssertEqual(oauth.client.credential.oauthTokenSecret, server.oauth_token_secret)
     }
     
+    // MARK: verifier given by the application (out-of-band)
+
+    /// Start an authorization with the "oob" callback and wait until the sign-in page is opened
+    func startOutOfBandAuthorization(_ oauth: OAuth1Swift, completionHandler completion: @escaping OAuthSwift.TokenCompletionHandler) {
+        let pageOpened = self.expectation(description: "the sign-in page should be opened")
+        oauth.authorizeURLHandler = OutOfBandURLHandler { _ in
+            pageOpened.fulfill()
+        }
+        oauth.authorize(withCallbackURL: "oob", completionHandler: completion)
+        wait(for: [pageOpened], timeout: DefaultTimeout)
+    }
+
+    func makeOAuth() -> OAuth1Swift {
+        return OAuth1Swift(
+            consumerKey: server.valid_key,
+            consumerSecret: server.valid_secret,
+            requestTokenUrl: server.requestTokenURL,
+            authorizeUrl: server.authorizeURL,
+            accessTokenUrl: server.accessTokenURL
+        )
+    }
+
+    func testVerifier() {
+        let oauth = makeOAuth()
+        let verifier = "123456"
+
+        XCTAssertFalse(oauth.authorize(withVerifier: verifier), "No authorization is started")
+
+        let completed = self.expectation(description: "request should succeed")
+        startOutOfBandAuthorization(oauth) { result in
+            switch result {
+            case .success:
+                completed.fulfill()
+            case .failure(let error):
+                XCTFail("The failure handler should not be called.\(error)")
+            }
+        }
+        XCTAssertEqual(server.parameters(ofV1Request: "requestToken")["oauth_callback"], "oob")
+
+        XCTAssertTrue(oauth.authorize(withVerifier: verifier))
+        wait(for: [completed], timeout: DefaultTimeout)
+
+        let parameters = server.parameters(ofV1Request: "accessToken")
+        XCTAssertEqual(parameters["oauth_token"], server.oauth_request_token)
+        XCTAssertEqual(parameters["oauth_verifier"], verifier)
+        XCTAssertEqual(oauth.client.credential.oauthToken, server.oauth_token)
+        XCTAssertEqual(oauth.client.credential.oauthTokenSecret, server.oauth_token_secret)
+        XCTAssertEqual(oauth.client.credential.oauthVerifier, verifier)
+
+        XCTAssertFalse(oauth.authorize(withVerifier: verifier), "The authorization is finished")
+    }
+
+    func testVerifierIsSentWhenItCanBeMissing() {
+        let oauth = makeOAuth()
+        oauth.allowMissingOAuthVerifier = true
+        let verifier = "654321"
+
+        let completed = self.expectation(description: "request should succeed")
+        startOutOfBandAuthorization(oauth) { result in
+            if case .success = result {
+                completed.fulfill()
+            }
+        }
+        XCTAssertTrue(oauth.authorize(withVerifier: verifier))
+        wait(for: [completed], timeout: DefaultTimeout)
+
+        XCTAssertEqual(server.parameters(ofV1Request: "accessToken")["oauth_verifier"], verifier)
+    }
+
+    func testVerifierAfterCancel() {
+        let oauth = makeOAuth()
+
+        let completed = self.expectation(description: "the completion handler should not be called")
+        completed.isInverted = true
+        startOutOfBandAuthorization(oauth) { _ in
+            completed.fulfill()
+        }
+        oauth.cancel()
+
+        XCTAssertFalse(oauth.authorize(withVerifier: "123456"), "The authorization is cancelled")
+        wait(for: [completed], timeout: 1)
+    }
+
+    /// `SafariURLHandler` removes the observer without `cancel()` when the user closes the page
+    func testVerifierAfterObserverRemoved() {
+        let oauth = makeOAuth()
+
+        var captured: NSObject? = NSObject()
+        weak var weakCaptured = captured
+        startOutOfBandAuthorization(oauth) { [captured] _ in
+            _ = captured
+        }
+        captured = nil
+        oauth.removeCallbackNotificationObserver()
+
+        XCTAssertFalse(oauth.authorize(withVerifier: "123456"), "The authorization does not wait anymore")
+        // the completion handler is not kept by the object
+        let released = XCTNSPredicateExpectation(predicate: NSPredicate { _, _ in weakCaptured == nil }, object: nil)
+        wait(for: [released], timeout: DefaultTimeout)
+    }
+
+    func testVerifierAfterCallbackURL() {
+        let oauth = makeOAuth()
+        oauth.allowMissingOAuthVerifier = true
+        oauth.authorizeURLHandler = TestOAuthSwiftURLHandler(
+            callbackURL: callbackURL,
+            authorizeURL: server.authorizeURL,
+            version: .oauth1
+        )
+
+        let completed = self.expectation(description: "request should succeed")
+        oauth.authorize(withCallbackURL: URL(string: callbackURL)!) { result in
+            if case .success = result {
+                completed.fulfill()
+            }
+        }
+        wait(for: [completed], timeout: DefaultTimeout)
+
+        XCTAssertFalse(oauth.authorize(withVerifier: "123456"), "The authorization is finished")
+    }
+
     // MARK: OAuthBin: not respoding anymore, TODO new test on fake server must be implemented
     let requestTokenUrl = "http://www.oauthbin.com/v1/request-token"
     let accessTokenUrl = "http://www.oauthbin.com/v1/access-token"

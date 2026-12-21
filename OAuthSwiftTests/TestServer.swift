@@ -40,6 +40,36 @@ class TestServer {
     let valid_key = "key"
     let valid_secret = "key"
 
+    // MARK: OAuth 1
+    let oauth_request_token = "requestkey"
+    let oauth_request_token_secret = "requestsecret"
+
+    private let v1Lock = NSLock()
+    private var _v1Parameters = [String: [String: String]]()
+
+    /// OAuth parameters of the `Authorization` header of the last OAuth 1 request received at this path ("requestToken" or "accessToken")
+    func parameters(ofV1Request path: String) -> [String: String] {
+        v1Lock.lock()
+        defer { v1Lock.unlock() }
+        return _v1Parameters[path] ?? [:]
+    }
+
+    private func recordV1Parameters(_ request: HttpRequest, path: String) {
+        var parameters = [String: String]()
+        // OAuth oauth_token="...", oauth_verifier="..."
+        if let authorization = request.headers["authorization"], authorization.hasPrefix("OAuth ") {
+            for component in authorization.dropFirst("OAuth ".count).components(separatedBy: ", ") {
+                let pair = component.components(separatedBy: "=")
+                if pair.count == 2 {
+                    parameters[pair[0]] = pair[1].trimmingCharacters(in: CharacterSet(charactersIn: "\"")).removingPercentEncoding
+                }
+            }
+        }
+        v1Lock.lock()
+        _v1Parameters[path] = parameters
+        v1Lock.unlock()
+    }
+
     // MARK: DPoP
     var dpopAccessTokenURL: String { return "\(v2)dpop/accessToken" }
     var dpopResourceURL: String { return "\(v2)dpop/resource" }
@@ -102,18 +132,17 @@ class TestServer {
                 return .badRequest(.text("Method must be POST"))
             }
             // TODO check request.headers["authorization"] for consumer key, etc...
-            
-            let oauth_token = "requestkey"
-            let oauth_token_secret = "requestsecret"
-            
-            return .ok(.text("oauth_token=\(oauth_token)&oauth_token_secret=\(oauth_token_secret)" as String) )
+            self.recordV1Parameters(request, path: "requestToken")
+
+            return .ok(.text("oauth_token=\(self.oauth_request_token)&oauth_token_secret=\(self.oauth_request_token_secret)" as String) )
         }
         server["1/accessToken"] = { request in
             guard request.method == "POST" else {
                 return HttpResponse.badRequest(.text("Method must be POST"))
             }
             // TODO check request.headers["authorization"] for consumer key, etc...
-            
+            self.recordV1Parameters(request, path: "accessToken")
+
             return .ok(.text("oauth_token=\(self.oauth_token)&oauth_token_secret=\(self.oauth_token_secret)" as String) )
         }
         
