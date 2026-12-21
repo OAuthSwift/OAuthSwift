@@ -20,6 +20,13 @@ open class OAuthSwiftClient: NSObject {
     open var paramsLocation: OAuthSwiftHTTPRequest.ParamsLocation = .authorizationHeader
     /// Contains default URL session configuration
     open var sessionFactory = URLSessionFactory()
+    /// Timeout in seconds of the requests created by this client, the token requests included (default: 60).
+    /// It is the `timeoutInterval` of each `URLRequest`, which has priority over the one of the session configuration.
+    /// A `URLRequest` given to `makeRequest(_:)` keeps its own value.
+    open var timeoutInterval: TimeInterval = 60
+    /// If true, the requests created by this client, the token requests included, send and store cookies (default: false).
+    /// A `URLRequest` given to `makeRequest(_:)` keeps its own value.
+    open var httpShouldHandleCookies: Bool = false
 
     static let separator: String = "\r\n"
     static var separatorData: Data = {
@@ -130,6 +137,8 @@ open class OAuthSwiftClient: NSObject {
         }
 
         let request = OAuthSwiftHTTPRequest(url: url, method: method, parameters: parameters, paramsLocation: self.paramsLocation, httpBody: body, headers: headers ?? [:], sessionFactory: self.sessionFactory)
+        request.config.urlRequest.timeoutInterval = self.timeoutInterval
+        request.config.urlRequest.httpShouldHandleCookies = self.httpShouldHandleCookies
         request.config.updateRequest(credential: self.credential)
         return request
     }

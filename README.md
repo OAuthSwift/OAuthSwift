@@ -376,6 +376,13 @@ oauthswift.client.request("https://api.linkedin.com/v1/people/~", method: .GET,
       completionHandler: { ...
 ```
 
+The requests have a timeout of 60 seconds and do not handle cookies. To change it for all the requests of the client, the token requests included:
+
+```swift
+oauthswift.client.timeoutInterval = 300
+oauthswift.client.httpShouldHandleCookies = true
+```
+
 See more examples in the demo application: [ViewController.swift](/Demo/Common/ViewController.swift)
 
 ### Save the tokens to stay signed in

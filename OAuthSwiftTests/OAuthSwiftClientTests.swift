@@ -129,6 +129,50 @@ class OAuthSwiftClientTests: XCTestCase {
         }
     }
 
+    // MARK: timeout and cookies
+
+    func testRequestDefaultTimeoutAndCookies() throws {
+        XCTAssertEqual(client.timeoutInterval, 60)
+        XCTAssertFalse(client.httpShouldHandleCookies)
+
+        let request = client.makeRequest(url, method: .GET)!
+        XCTAssertEqual(request.config.urlRequest.timeoutInterval, 60)
+        XCTAssertFalse(request.config.urlRequest.httpShouldHandleCookies)
+
+        let urlRequest = try request.makeRequest()
+        XCTAssertEqual(urlRequest.timeoutInterval, 60)
+        XCTAssertFalse(urlRequest.httpShouldHandleCookies)
+    }
+
+    func testRequestTimeoutAndCookies() throws {
+        client.timeoutInterval = 300
+        client.httpShouldHandleCookies = true
+
+        // the request which is sent
+        let urlRequest = try client.makeRequest(url, method: .POST, parameters: ["a": "a"])!.makeRequest()
+        XCTAssertEqual(urlRequest.timeoutInterval, 300)
+        XCTAssertTrue(urlRequest.httpShouldHandleCookies)
+
+        let binary = "binary".data(using: OAuthSwiftDataEncoding)!
+        let multiparts = [ OAuthSwiftMultipartData(name: "media", data: binary, fileName: "file", mimeType: "image/jpeg") ]
+        let multipartRequest = try client.makeMultiPartRequest(url, method: .POST, multiparts: multiparts)!.makeRequest()
+        XCTAssertEqual(multipartRequest.timeoutInterval, 300)
+        XCTAssertTrue(multipartRequest.httpShouldHandleCookies)
+    }
+
+    func testURLRequestKeepsItsTimeoutAndCookies() throws {
+        client.timeoutInterval = 300
+        client.httpShouldHandleCookies = false
+
+        var given = URLRequest(url: URL(string: url)!)
+        given.timeoutInterval = 5
+        given.httpShouldHandleCookies = true
+
+        let urlRequest = try client.makeRequest(given).makeRequest()
+        XCTAssertEqual(urlRequest.timeoutInterval, 5)
+        XCTAssertTrue(urlRequest.httpShouldHandleCookies)
+    }
+
     func testMultiPartBodyFromParams() {
         let binary = "binary".data(using: OAuthSwiftDataEncoding)!
         let parameters: OAuthSwift.Parameters = [ "media": binary, "a": "b" ]

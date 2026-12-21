@@ -405,6 +405,15 @@ oauthswift.client.request("https://api.server.example.com/items/1", method: .DEL
 
 The functions of `oauthswift.client` add the token but do not renew it. Use `startAuthorizedRequest` when the token can expire.
 
+The requests have a timeout of 60 seconds and do not handle cookies. Both can be changed, for all the requests of the client, the token requests included:
+
+```swift
+oauthswift.client.timeoutInterval = 300
+oauthswift.client.httpShouldHandleCookies = true
+```
+
+The timeout of the session configuration (`oauthswift.client.sessionFactory.configuration`) does not replace this one: the value of the request has priority.
+
 ### OAuth 1.0a
 
 ```swift
