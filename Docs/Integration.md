@@ -360,6 +360,8 @@ Set `oauthswift.authorizeURLHandler` before calling `authorize`.
 | a subclass of `OAuthWebViewController` | your own `WKWebView` | when the two others cannot be used; some providers (Google for instance) refuse embedded web views |
 | `OAuthSwiftOpenURLExternally.sharedInstance` | the web browser, outside the application | macOS, and the value used when none is set |
 
+Do not use `SafariURLHandler` in an application built with Mac Catalyst: there, `SFSafariViewController` opens the web browser and closes itself at once, the handler takes it for a cancellation and the completion handler of `authorize` is never called. Use `ASWebAuthenticationURLHandler`, which works on iOS and with Mac Catalyst.
+
 ### DPoP (sender-constrained tokens)
 
 [DPoP (RFC 9449)](https://datatracker.ietf.org/doc/html/rfc9449) binds the tokens to a private key of the application. It is opt-in: set a signer on the credential before calling `authorize`. In the class above, change `makeOAuth()`:

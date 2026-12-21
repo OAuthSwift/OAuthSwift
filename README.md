@@ -340,6 +340,8 @@ oauthswift.authorizeURLHandler = SafariURLHandler(viewController: self, oauthSwi
 
 Of course you can create your own class or customize the controller by setting the variable `SafariURLHandler#factory`.
 
+Do not use `SafariURLHandler` in an application built with Mac Catalyst: `SFSafariViewController` opens the web browser and closes itself at once, and the completion handler of `authorize` is never called. Use `ASWebAuthenticationURLHandler` there.
+
 #### Use your own web view
 
 You can embed a web view into your application by providing a controller that displays a `WKWebView`.
