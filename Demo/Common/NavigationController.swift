@@ -13,7 +13,10 @@ class NavigationController: UINavigationController {
     override func viewDidLoad() {
         super.viewDidLoad()
 
-        // Do any additional setup after loading the view.
+        self.navigationBar.prefersLargeTitles = true
+        // The bar comes from the storyboard without margins: follow the margins of the screen,
+        // the large title is aligned on them
+        self.navigationBar.preservesSuperviewLayoutMargins = true
     }
 
     override func didReceiveMemoryWarning() {

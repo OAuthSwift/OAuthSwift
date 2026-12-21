@@ -128,6 +128,14 @@ open class OAuthSwiftCredential: NSObject, NSSecureCoding, Codable {
     /// hook to replace headers creation
     open var headersFactory: OAuthSwiftCredentialHeadersFactory?
 
+    /// OAuth2 only: set a signer to send DPoP bound requests (RFC 9449).
+    /// `nil` by default: DPoP is not used. Not encoded with the credential, set it again after decoding.
+    open var dpopSigner: OAuthSwiftDPoPSigner?
+    /// `token_type` of the access token. Only filled when a `dpopSigner` is defined.
+    open var oauthTokenType: String?
+    /// DPoP nonces provided by the servers
+    let dpopNonces = OAuthSwiftDPoPNonceStore()
+
     // MARK: init
     override init() {
     }
@@ -151,6 +159,7 @@ open class OAuthSwiftCredential: NSObject, NSSecureCoding, Codable {
         static let oauthTokenSecret = base + "oauth_token_secret"
         static let oauthVerifier = base + "oauth_verifier"
         static let idToken = base + "id_token"
+        static let oauthTokenType = base + "oauth_token_type"
         static let version = base + "version"
         static let signatureMethod = base + "signatureMethod"
     }
@@ -228,6 +237,8 @@ open class OAuthSwiftCredential: NSObject, NSSecureCoding, Codable {
             .decodeObject(of: NSDate.self, forKey: NSCodingKeys.oauthTokenExpiresAt) as Date?
         self.idToken = decoder
             .decodeObject(of: NSString.self, forKey: NSCodingKeys.idToken) as String?
+        self.oauthTokenType = decoder
+            .decodeObject(of: NSString.self, forKey: NSCodingKeys.oauthTokenType) as String?
         self.version = Version(decoder.decodeInt32(forKey: NSCodingKeys.version))
         if case .oauth1 = version {
             self.signatureMethod = SignatureMethod(rawValue: (decoder.decodeObject(of: NSString.self, forKey: NSCodingKeys.signatureMethod) as String?) ?? "HMAC_SHA1") ?? .HMAC_SHA1
@@ -245,6 +256,9 @@ open class OAuthSwiftCredential: NSObject, NSSecureCoding, Codable {
         coder.encode(self.oauthVerifier, forKey: NSCodingKeys.oauthVerifier)
         coder.encode(self.oauthTokenExpiresAt, forKey: NSCodingKeys.oauthTokenExpiresAt)
         coder.encode(self.idToken, forKey: NSCodingKeys.idToken)
+        if let oauthTokenType = self.oauthTokenType {
+            coder.encode(oauthTokenType, forKey: NSCodingKeys.oauthTokenType)
+        }
         coder.encode(self.version.toInt32, forKey: NSCodingKeys.version)
         if case .oauth1 = version {
             coder.encode(self.signatureMethod.rawValue, forKey: NSCodingKeys.signatureMethod)
@@ -264,6 +278,7 @@ open class OAuthSwiftCredential: NSObject, NSSecureCoding, Codable {
         case oauthVerifier
         case oauthTokenExpiresAt
         case idToken
+        case oauthTokenType
         case version
         case signatureMethodRawValue
     }
@@ -278,6 +293,7 @@ open class OAuthSwiftCredential: NSObject, NSSecureCoding, Codable {
         try container.encode(self.oauthVerifier, forKey: .oauthVerifier)
         try container.encodeIfPresent(self.oauthTokenExpiresAt, forKey: .oauthTokenExpiresAt)
         try container.encodeIfPresent(self.idToken, forKey: .idToken)
+        try container.encodeIfPresent(self.oauthTokenType, forKey: .oauthTokenType)
         try container.encode(self.version, forKey: .version)
         if case .oauth1 = version {
             try container.encode(self.signatureMethod.rawValue, forKey: .signatureMethodRawValue)
@@ -300,6 +316,7 @@ open class OAuthSwiftCredential: NSObject, NSSecureCoding, Codable {
         self.oauthVerifier = try container.decode(type(of: self.oauthVerifier), forKey: .oauthVerifier)
         self.oauthTokenExpiresAt = try container.decodeIfPresent(Date.self, forKey: .oauthTokenExpiresAt)
         self.idToken = try container.decodeIfPresent(String.self, forKey: .idToken)
+        self.oauthTokenType = try container.decodeIfPresent(String.self, forKey: .oauthTokenType)
         self.version = try container.decode(type(of: self.version), forKey: .version)
 
         if case .oauth1 = version {
@@ -317,6 +334,9 @@ open class OAuthSwiftCredential: NSObject, NSSecureCoding, Codable {
         case .oauth1:
             return ["Authorization": self.authorizationHeader(method: method, url: url, parameters: parameters, body: body)]
         case .oauth2:
+            if let signer = self.dpopSigner {
+                return self.makeDPoPHeaders(signer: signer, url: url, method: method)
+            }
             return self.oauthToken.isEmpty ? [:] : ["Authorization": "Bearer \(self.oauthToken)"]
         }
     }
@@ -446,6 +466,7 @@ open class OAuthSwiftCredential: NSObject, NSSecureCoding, Codable {
             && lhs.oauthTokenExpiresAt == rhs.oauthTokenExpiresAt
             && lhs.oauthVerifier == rhs.oauthVerifier
             && lhs.idToken == rhs.idToken
+            && lhs.oauthTokenType == rhs.oauthTokenType
             && lhs.version == rhs.version
             && lhs.signatureMethod == rhs.signatureMethod
     }

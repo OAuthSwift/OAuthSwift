@@ -82,11 +82,40 @@ open class OAuthSwiftClient: NSObject {
             return nil
         }
 
-        if let request = makeRequest(url, method: method, parameters: parameters, headers: headers, body: body) {
+        return self.start({ [weak self] in
+            self?.makeRequest(url, method: method, parameters: parameters, headers: headers, body: body)
+        }, completionHandler: completion)
+    }
+
+    /// Start the request created by `makeRequest`.
+    /// DPoP only: if the server asks for a nonce, the request is created again and sent once more with this nonce.
+    func start(_ makeRequest: @escaping () -> OAuthSwiftHTTPRequest?, completionHandler completion: OAuthSwiftHTTPRequest.CompletionHandler?) -> OAuthSwiftRequestHandle? {
+        guard let request = makeRequest() else {
+            return nil
+        }
+        let credential = self.credential
+        guard credential.isDPoPEnabled else {
             request.start(completionHandler: completion)
             return request
         }
-        return nil
+
+        let handle = OAuthSwiftDPoPRequestHandle(request)
+        request.start { result in
+            guard credential.updateDPoPNonce(from: result), let retry = makeRequest() else {
+                completion?(result)
+                return
+            }
+            guard handle.replace(with: retry) else {
+                completion?(.failure(.cancelled))
+                return
+            }
+            OAuthSwift.log?.trace("DPoP: send the request again with the nonce provided by the server")
+            retry.start { result in
+                _ = credential.updateDPoPNonce(from: result)
+                completion?(result)
+            }
+        }
+        return handle
     }
 
     open func makeRequest(_ request: URLRequest) -> OAuthSwiftHTTPRequest {
@@ -123,11 +152,9 @@ open class OAuthSwiftClient: NSObject {
 
     func multiPartRequest(url: URLConvertible, method: OAuthSwiftHTTPRequest.Method, parameters: OAuthSwift.Parameters, image: Data, completionHandler completion: OAuthSwiftHTTPRequest.CompletionHandler?) -> OAuthSwiftRequestHandle? {
         let multiparts = [ OAuthSwiftMultipartData(name: "media", data: image, fileName: "file", mimeType: "image/jpeg") ]
-        guard let request = makeMultiPartRequest(url, method: method, parameters: parameters, multiparts: multiparts) else {
-            return nil
-        }
-        request.start(completionHandler: completion)
-        return request
+        return self.start({ [weak self] in
+            self?.makeMultiPartRequest(url, method: method, parameters: parameters, multiparts: multiparts)
+        }, completionHandler: completion)
     }
 
     open func multiPartBody(from inputParameters: OAuthSwift.Parameters, boundary: String) -> Data {
@@ -155,11 +182,9 @@ open class OAuthSwiftClient: NSObject {
             return nil
         }
 
-        if let request = makeMultiPartRequest(url, method: method, parameters: parameters, multiparts: multiparts, headers: headers) {
-            request.start(completionHandler: completion)
-            return request
-        }
-        return nil
+        return self.start({ [weak self] in
+            self?.makeMultiPartRequest(url, method: method, parameters: parameters, multiparts: multiparts, headers: headers)
+        }, completionHandler: completion)
     }
 
     func multiDataFromObject(_ object: OAuthSwift.Parameters, multiparts: [OAuthSwiftMultipartData], boundary: String) -> Data {
@@ -274,6 +299,11 @@ open class OAuthSwiftClient: NSObject {
                     this.credential.oauthTokenExpiresAt = Date(timeInterval: expiresIn, since: Date())
                 }
 
+                if this.credential.isDPoPEnabled {
+                    // "DPoP" if the server bound the token to the key, "Bearer" if it does not support DPoP
+                    this.credential.oauthTokenType = responseParameters["token_type"] as? String
+                }
+
                 this.credential.oauthToken = accessToken.safeStringByRemovingPercentEncoding
                 completion(.success((this.credential, response, responseParameters)))
             case .failure(let error):
@@ -286,6 +316,11 @@ open class OAuthSwiftClient: NSObject {
             OAuthSwift.log?.error("Access token url not defined")
             completion(.failure(.configurationError(message: message)))
             return nil
+        }
+
+        if self.credential.isDPoPEnabled {
+            // A token request is sent with a proof only: a previous access token must not be presented.
+            self.credential.oauthToken = ""
         }
 
         if contentType == "multipart/form-data" {

@@ -32,10 +32,15 @@ class Services {
         if let newParameters = NSDictionary(contentsOfFile: path) as? [String: [String: ServicesValue]] {
          
             for (service, dico) in newParameters {
-                if parameters[service] != nil && Services.parametersEmpty(dico) { // no value to set
+                guard parameters[service] != nil else {
+                    updateService(service, dico: dico)
                     continue
                 }
-                updateService(service, dico: dico)
+                // An empty value of this file must not erase a value which was read from another file
+                let filled = dico.filter { !$0.value.isEmpty }
+                if !filled.isEmpty {
+                    updateService(service, dico: filled)
+                }
             }
         }
     }
@@ -51,6 +56,11 @@ class Services {
     
     static func parametersEmpty(_ dico: [String: ServicesValue]) -> Bool {
        return  Array(dico.values).filter({ (p) -> Bool in !p.isEmpty }).isEmpty
+    }
+
+    /// A service is configured when it has a consumer key: the other values (scope, urls...) could be default ones.
+    static func isConfigured(_ dico: [String: ServicesValue]) -> Bool {
+        return !(dico["consumerKey"] ?? "").isEmpty
     }
 
     var keys: [String] {

@@ -1,14 +1,14 @@
 <p align="center">
-  <img src="Assets/OAuthSwift-icon.png?raw=true" alt="OAuthSwift"/>
+  <img src="Assets/OAuthSwift-icon.png?raw=true" alt="OAuthSwift" width="180" height="180"/>
 </p>
 
 # OAuthSwift
 
-Swift based OAuth library for iOS and macOS.
+Swift based OAuth library for iOS, macOS, tvOS, watchOS and visionOS.
 
 ## Support OAuth1.0, OAuth2.0
 
-Twitter, Flickr, Github, Instagram, Foursquare, Fitbit, Withings, Linkedin, Dropbox, Dribbble, Salesforce, BitBucket, GoogleDrive, Smugmug, Intuit, Zaim, Tumblr, Slack, Uber, Gitter, Facebook, Spotify, Typetalk, SoundCloud, Twitch, Reddit, etc
+Twitter, Flickr, Github, Instagram, Foursquare, Fitbit, Withings, Linkedin, Dropbox, Dribbble, Salesforce, BitBucket, GoogleDrive, Smugmug, Intuit, Zaim, Tumblr, Slack, Uber, Facebook, Spotify, SoundCloud, Twitch, Reddit, etc
 
 ## Installation
 
@@ -29,7 +29,7 @@ github "OAuthSwift/OAuthSwift" ~> 2.2.0
 ```
 
 * Run `carthage update`.
-* On your application targets’ “General” settings tab, in the “Embedded Binaries”
+* On your application targets’ “General” settings tab, in the “Frameworks, Libraries, and Embedded Content”
 section, drag and drop OAuthSwift.framework from the Carthage/Build/iOS folder on disk.
 
 ### Support CocoaPods
@@ -180,12 +180,13 @@ oauthswift.client.get("https://api.example.com/foo/bar") { result in
 oauthswift = OAuth2Swift(
     consumerKey:    "********",
     consumerSecret: "********",
-    authorizeUrl:   "https://api.instagram.com/oauth/authorize",
-    responseType:   "token"
+    authorizeUrl:   "https://github.com/login/oauth/authorize",
+    accessTokenUrl: "https://github.com/login/oauth/access_token",
+    responseType:   "code"
 )
 let handle = oauthswift.authorize(
-    withCallbackURL: "oauth-swift://oauth-callback/instagram",
-    scope: "likes+comments", state:"INSTAGRAM") { result in
+    withCallbackURL: "oauth-swift://oauth-callback/github",
+    scope: "user", state: generateState(withLength: 20)) { result in
     switch result {
     case .success(let (credential, response, parameters)):
       print(credential.oauthToken)
@@ -228,6 +229,55 @@ let handle = oauthswift.authorize(
 }
 ```
 
+### OAuth2.0 with DPoP (sender-constrained tokens)
+
+[DPoP (RFC 9449)](https://datatracker.ietf.org/doc/html/rfc9449) binds the access and refresh tokens to a private key owned by your application, so a stolen token cannot be used without this key.
+
+DPoP is opt-in: nothing changes unless you set a signer on the credential.
+
+```swift
+// create an instance and retain it
+oauthswift = OAuth2Swift(
+    consumerKey:    "********",
+    consumerSecret: "",
+    authorizeUrl:   "https://server.com/oauth/authorize",
+    accessTokenUrl: "https://server.com/oauth/token",
+    responseType:   "code"
+)
+// enable DPoP before authorizing (iOS 13, macOS 10.15, tvOS 13, watchOS 6)
+let signer = OAuthSwiftDPoPP256Signer()
+oauthswift.client.credential.dpopSigner = signer
+
+// then authorize (PKCE recommended) and do your requests as usual
+oauthswift.startAuthorizedRequest("https://api.server.com/resource", method: .GET, parameters: [:]) { result in
+    // ...
+}
+```
+
+When a signer is set, OAuthSwift
+
+- adds a `DPoP` proof to the token requests (authorization code, refresh token, ...) and to the requests made with `oauthswift.client`
+- sends the access token with the `DPoP` authorization scheme, or as `Bearer` token if the server answers with `token_type` `Bearer` because it does not support DPoP
+- sends a request again, once, when the server asks for a nonce (`use_dpop_nonce`), and reuses the last `DPoP-Nonce` of each server for the next requests
+
+The tokens are only usable with the key which requested them, so keep the key as long as you keep the tokens. The signer is not encoded with the credential: store it yourself in a secure place, and set it again when you restore the credential.
+
+```swift
+// save signer.rawRepresentation into the Keychain (this is the private key), then later
+let credential = // ... your restored OAuthSwiftCredential
+credential.dpopSigner = try OAuthSwiftDPoPP256Signer(rawRepresentation: keyFromKeychain)
+```
+
+A complete example is in [Save the tokens to stay signed in](#save-the-tokens-to-stay-signed-in).
+
+To use another kind of key (Secure Enclave, older OS versions, another algorithm) implement `OAuthSwiftDPoPSigner`: it provides the public key as JWK and signs the proofs.
+
+Limits
+
+- If you set your own `credential.headersFactory`, it replaces the headers creation and DPoP is not applied.
+- The `dpop_jkt` authorization parameter is not added automatically, pass it into `parameters` of `authorize` if your server needs it.
+- If you sign requests outside of `oauthswift.client` using `credential.makeHeaders`, call `credential.updateDPoPNonce(from: response)` with the responses to keep the server nonces up to date.
+
 See demo for more examples
 
 ### Handle authorize URL
@@ -241,28 +291,40 @@ To change this behavior you must set an `OAuthSwiftURLHandlerType`, simple proto
 oauthswift.authorizeURLHandler = ..
 ```
 
-For instance you can embed a web view into your application by providing a controller that displays a web view (`UIWebView`, `WKWebView`).
-Then this controller must implement `OAuthSwiftURLHandlerType` to load the URL into the web view
+#### Use the ASWebAuthenticationSession (iOS 13)
+
+A default implementation of `OAuthSwiftURLHandlerType` is provided using the `ASWebAuthenticationSession`, the sign-in sheet of the system.
 
 ```swift
-func handle(_ url: NSURL) {
-  let req = URLRequest(URL: targetURL)
-  self.webView.loadRequest(req)
-  ...
+oauthswift.authorizeURLHandler = ASWebAuthenticationURLHandler(
+    callbackUrlScheme: "oauth-swift", // the scheme of your callback URL
+    presentationContextProvider: self // an ASWebAuthenticationPresentationContextProviding, your view controller for instance
+)
 ```
 
-and present the view (`present(viewController`, `performSegue(withIdentifier: `, ...)
-*You can extend `OAuthWebViewController` for a default implementation of view presentation and dismiss*
+#### Use the SFSafariViewController
 
-#### Use the SFSafariViewController (iOS9)
-
-A default implementation of `OAuthSwiftURLHandlerType` is provided using the `SFSafariViewController`, with automatic view dismiss.
+Another one is provided using the `SFSafariViewController`, with automatic view dismiss.
 
 ```swift
 oauthswift.authorizeURLHandler = SafariURLHandler(viewController: self, oauthSwift: oauthswift)
 ```
 
 Of course you can create your own class or customize the controller by setting the variable `SafariURLHandler#factory`.
+
+#### Use your own web view
+
+You can embed a web view into your application by providing a controller that displays a `WKWebView`.
+Then this controller must implement `OAuthSwiftURLHandlerType` to load the URL into the web view
+
+```swift
+func handle(_ url: URL) {
+  self.webView.load(URLRequest(url: url))
+  ...
+```
+
+and present the view (`present(viewController`, `performSegue(withIdentifier: `, ...)
+*You can extend `OAuthWebViewController` for a default implementation of view presentation and dismiss, see [WebViewController.swift](/Demo/Common/WebViewController.swift) in the demo*
 
 ### Make signed request
 
@@ -279,57 +341,172 @@ oauthswift.client.get("https://api.linkedin.com/v1/people/~") { result in
     }
 }
 // same with request method
-oauthswift.client.request("https://api.linkedin.com/v1/people/~", .GET,
+oauthswift.client.request("https://api.linkedin.com/v1/people/~", method: .GET,
       parameters: [:], headers: [:],
       completionHandler: { ...
 ```
 
 See more examples in the demo application: [ViewController.swift](/Demo/Common/ViewController.swift)
 
+### Save the tokens to stay signed in
+
+OAuthSwift does not store anything. To keep the user signed in when your application is launched again, save the credential after the sign-in and restore it at launch.
+
+- `OAuthSwiftCredential` holds the tokens. It is `Codable` and supports `NSSecureCoding`.
+- With DPoP, save the private key of the signer too (`rawRepresentation`): the tokens cannot be used without it.
+
+**Where you store them is your choice**: the Keychain, a file protected by your application, your own secure storage... The data holds secrets, so choose a protected place. The example uses the Keychain.
+
+```swift
+import Security
+
+// What to keep for a signed-in user
+struct SavedSession: Codable {
+    var credential: OAuthSwiftCredential // the tokens
+    var dpopKey: Data?                   // with DPoP only: the private key of the signer
+}
+
+// The place of this example: one item of the Keychain. Use the storage you want instead.
+let keychainItem: [String: Any] = [
+    kSecClass as String: kSecClassGenericPassword,
+    kSecAttrService as String: "com.example.myapp.oauth",
+    kSecAttrAccount as String: "session"
+]
+
+// Call it when authorize succeeds, and again each time the tokens are renewed
+func save(_ credential: OAuthSwiftCredential) throws {
+    var session = SavedSession(credential: credential)
+    if let signer = credential.dpopSigner as? OAuthSwiftDPoPP256Signer {
+        session.dpopKey = signer.rawRepresentation
+    }
+    let data = try JSONEncoder().encode(session)
+
+    // Where `data` goes is your choice: replace these lines to store it elsewhere.
+    SecItemDelete(keychainItem as CFDictionary)
+    var item = keychainItem
+    item[kSecValueData as String] = data
+    item[kSecAttrAccessible as String] = kSecAttrAccessibleAfterFirstUnlockThisDeviceOnly
+    let status = SecItemAdd(item as CFDictionary, nil)
+    guard status == errSecSuccess else {
+        throw NSError(domain: NSOSStatusErrorDomain, code: Int(status))
+    }
+}
+
+// Call it when the application is launched: nil means that the user must sign in
+func restore() throws -> OAuthSwiftCredential? {
+    var query = keychainItem
+    query[kSecReturnData as String] = true
+    var item: CFTypeRef?
+    guard SecItemCopyMatching(query as CFDictionary, &item) == errSecSuccess, let data = item as? Data else {
+        return nil
+    }
+    let session = try JSONDecoder().decode(SavedSession.self, from: data)
+    if let key = session.dpopKey {
+        // the signer is not encoded with the credential: set it again, with the same key
+        session.credential.dpopSigner = try OAuthSwiftDPoPP256Signer(rawRepresentation: key)
+    }
+    return session.credential
+}
+
+// Call it when the user signs out
+func forget() {
+    SecItemDelete(keychainItem as CFDictionary)
+}
+```
+
+`OAuthSwiftDPoPP256Signer` needs iOS 13, macOS 10.15, tvOS 13 or watchOS 6. If your application supports older versions, put the lines which use it inside `if #available`, or remove them if you do not use DPoP.
+
+Then use them with your `oauthswift` object:
+
+```swift
+oauthswift = OAuth2Swift(
+    consumerKey:    "********",
+    consumerSecret: "********",
+    authorizeUrl:   "https://server.com/oauth/authorize",
+    accessTokenUrl: "https://server.com/oauth/token",
+    responseType:   "code"
+)
+if let credential = try restore() {
+    // signed in: no sign-in page, do the requests as usual
+    oauthswift.client = OAuthSwiftClient(credential: credential)
+} else {
+    oauthswift.authorize(withCallbackURL: "oauth-swift://oauth-callback/server", scope: "profile", state: "STATE") { result in
+        if case .success(let (credential, _, _)) = result {
+            try? save(credential)
+        }
+    }
+}
+
+// a renewed token replaces the saved one
+oauthswift.startAuthorizedRequest("https://api.server.com/resource", method: .GET, parameters: [:],
+                                  onTokenRenewal: { result in
+    if case .success(let credential) = result {
+        try? save(credential)
+    }
+}) { result in
+    // ...
+}
+```
+
+It works the same way with `OAuth1Swift`. The demo application saves the tokens of each service this way: [SessionStore.swift](/Demo/Common/SessionStore.swift)
+
 ## OAuth provider pages
 
-* [Twitter](https://dev.twitter.com/oauth)  
-* [Flickr](https://www.flickr.com/services/api/auth.oauth.html)  
-* [Github](https://developer.github.com/v3/oauth/)  
-* [Instagram](https://developers.facebook.com/docs/instagram-basic-display-api/guides/getting-access-tokens-and-permissions)  
-* [Foursquare](https://developer.foursquare.com/overview/auth)  
-* [Fitbit](https://dev.fitbit.com/build/reference/web-api/oauth2/)  
-* [Withings](http://oauth.withings.com/api)  
-* [LinkedIn](https://docs.microsoft.com/en-us/linkedin/shared/authentication/authentication)  
-* [Dropbox](https://www.dropbox.com/developers/documentation/http/documentation)  
+* [X (Twitter)](https://docs.x.com/fundamentals/authentication/overview)
+* [Flickr](https://www.flickr.com/services/api/auth.oauth.html)
+* [Github](https://docs.github.com/en/apps/oauth-apps/building-oauth-apps/authorizing-oauth-apps)
+* [Instagram](https://developers.facebook.com/docs/instagram-platform)
+* [Foursquare](https://docs.foursquare.com/developer/reference/personalization-apis-authentication)
+* [Fitbit](https://developers.google.com/health)
+* [Withings](https://developer.withings.com/developer-guide/v3/integration-guide/public-health-data-api/get-access/oauth-web-flow/)
+* [LinkedIn](https://learn.microsoft.com/en-us/linkedin/shared/authentication/authentication)
+* [Dropbox](https://www.dropbox.com/developers/documentation/http/documentation)
 * [Dribbble](https://developer.dribbble.com/v2/#authentication)
 * [Salesforce](https://developer.salesforce.com/docs/atlas.en-us.api_rest.meta/api_rest/)
-* [BitBucket](https://confluence.atlassian.com/bitbucket/oauth-on-bitbucket-cloud-238027431.html)
-* [GoogleDrive](https://developers.google.com/drive/v2/reference/)
-* [Smugmug](https://smugmug.atlassian.net/wiki/display/API/OAuth)
+* [BitBucket](https://support.atlassian.com/bitbucket-cloud/docs/use-oauth-on-bitbucket-cloud/)
+* [GoogleDrive](https://developers.google.com/workspace/drive/api/reference/rest/v2)
+* [Smugmug](https://api.smugmug.com/api/v2/doc/tutorial/authorization.html)
 * [Intuit](https://developer.intuit.com/app/developer/qbo/docs/develop/authentication-and-authorization)
-* [Zaim](https://dev.zaim.net/home/api/authorize)
+* [Zaim](https://dev.zaim.net/)
 * [Tumblr](https://www.tumblr.com/docs/en/api/v2#auth)
-* [Slack](https://api.slack.com/docs/oauth)
-* [Uber](https://developer.uber.com/docs/ride-requests/guides/authentication/introduction#oauth-20)
-* [Gitter](https://developer.gitter.im/docs/authentication)
+* [Slack](https://docs.slack.dev/authentication/installing-with-oauth/)
+* [Uber](https://developer.uber.com/docs/riders/guides/authentication/introduction)
 * [Facebook](https://developers.facebook.com/docs/facebook-login)
-* [Spotify](https://developer.spotify.com/web-api/authorization-guide/)
-* [Trello](https://developers.trello.com/authorize)
-* [Buffer](https://buffer.com/developers/api/oauth)
-* [Goodreads](https://www.goodreads.com/api/documentation#oauth)
-* [Typetalk](http://developer.nulab-inc.com/docs/typetalk/auth)
+* [Spotify](https://developer.spotify.com/documentation/web-api/concepts/authorization)
+* [Trello](https://developer.atlassian.com/cloud/trello/guides/rest-api/authorization/)
+* [Buffer](https://developers.buffer.com/)
 * [SoundCloud](https://developers.soundcloud.com/docs/api/guide#authentication)
-* [Doper](https://doper.io/developer/oauth)
 * [NounProject](http://api.thenounproject.com/getting_started.html#authentication)
 * [Reddit](https://github.com/reddit-archive/reddit/wiki/oauth2)
 
 ## Images
 
-![Image](Assets/Services.png "Image")
-![Image](Assets/TwitterOAuth.png "Image")
-![Image](Assets/TwitterOAuthTokens.png "Image")
+The demo application, signing in with GitHub. The keys, the token and the personal data are blurred.
+
+| 1. Services | 2. Key and secret | 3. Sign-in page | 4. Authorization |
+| :---: | :---: | :---: | :---: |
+| <img src="Assets/screenshot-1.png" alt="List of the services" width="200"/> | <img src="Assets/screenshot-2.png" alt="Key and secret of the application" width="200"/> | <img src="Assets/screenshot-3.png" alt="Sign-in page of GitHub" width="200"/> | <img src="Assets/screenshot-4.png" alt="Authorization page of GitHub" width="200"/> |
+
+| 5. Signed in | 6. Test request | 7. Services, signed in |
+| :---: | :---: | :---: |
+| <img src="Assets/screenshot-5.png" alt="Session of the service" width="200"/> | <img src="Assets/screenshot-6.png" alt="Response of the test request" width="200"/> | <img src="Assets/screenshot-7.png" alt="List of the services, signed in" width="200"/> |
 
 ## Contributing
 
 See [CONTRIBUTING.md](.github/CONTRIBUTING.md)
 
-[Add a new service in demo app](https://github.com/OAuthSwift/OAuthSwift/wiki/Demo-application#add-a-new-service-in-demo-app)
+### Demo application
+
+Open `OAuthSwift.xcodeproj` and run the scheme `OAuthSwiftDemo` (iOS) or `OAuthSwiftMacOSDemo` (macOS).
+
+Choose a service, enter the key and the secret of your application, then sign in. To avoid typing them each time, fill them into [Services.plist](/Demo/Common/Services.plist): at the first launch the demo copies this file into `Documents/.oauth/Services.plist`, and reads both files at each launch. A value filled into `Services.plist` of the project wins over the one of the copy. Do not commit your keys.
+
+To add a new service
+
+* add an entry with `consumerKey` and `consumerSecret` into [Services.plist](/Demo/Common/Services.plist)
+* in [ViewController.swift](/Demo/Common/ViewController.swift), add a `case` for the service into `doOAuth(service:parameters:)`
+* write its `doOAuthServiceName` function, using another service as a model: call `didSignIn(name:credential:)` when the authorization succeeds and `showErrorAlert(name:error:)` when it fails
+* optionally write a test request which calls `showTestResult` or `showTestError`, and add it into `testRequest(service:)`
 
 ## Integration
 
@@ -347,8 +524,5 @@ To achieve great asynchronous code you can use one of these integration framewor
 
 OAuthSwift is available under the MIT license. See the LICENSE file for more info.
 
-[![License](https://img.shields.io/badge/license-MIT-blue.svg?style=flat
-            )](http://mit-license.org) [![Platform](https://img.shields.io/badge/platform-iOS_OSX_TVOS-lightgrey.svg?style=flat
-             )](https://developer.apple.com/resources/) [![Language](https://img.shields.io/badge/language-swift-orange.svg?style=flat
-             )](https://developer.apple.com/swift) [![Cocoapod](https://img.shields.io/cocoapods/v/OAuthSwift.svg?style=flat)](http://cocoadocs.org/docsets/OAuthSwift/)
-[![Carthage compatible](https://img.shields.io/badge/Carthage-compatible-4BC51D.svg?style=flat)](https://github.com/Carthage/Carthage) [![Build Status](https://travis-ci.org/OAuthSwift/OAuthSwift.svg?branch=master)](https://travis-ci.org/OAuthSwift/OAuthSwift)
+[![License](https://img.shields.io/badge/license-MIT-blue.svg?style=flat)](https://mit-license.org) [![Platform](https://img.shields.io/badge/platform-iOS_macOS_tvOS_watchOS_visionOS-lightgrey.svg?style=flat)](https://developer.apple.com/) [![Language](https://img.shields.io/badge/language-swift-orange.svg?style=flat)](https://developer.apple.com/swift) [![Cocoapod](https://img.shields.io/cocoapods/v/OAuthSwift.svg?style=flat)](https://cocoapods.org/pods/OAuthSwift)
+[![Carthage compatible](https://img.shields.io/badge/Carthage-compatible-4BC51D.svg?style=flat)](https://github.com/Carthage/Carthage) [![Test](https://github.com/OAuthSwift/OAuthSwift/actions/workflows/test.yml/badge.svg)](https://github.com/OAuthSwift/OAuthSwift/actions/workflows/test.yml)

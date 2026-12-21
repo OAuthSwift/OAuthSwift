@@ -261,5 +261,20 @@
 		<key>consumerSecret</key>
 		<string></string>
 	</dict>
+	<key>Okta DPoP</key>
+	<dict>
+		<key>consumerKey</key>
+		<string></string>
+		<key>consumerSecret</key>
+		<string></string>
+		<key>authorizeUrl</key>
+		<string></string>
+		<key>accessTokenUrl</key>
+		<string></string>
+		<key>resourceUrl</key>
+		<string></string>
+		<key>scope</key>
+		<string></string>
+	</dict>
 </dict>
 </plist>
