@@ -3,12 +3,14 @@
     {
       "idiom" : "iphone",
       "size" : "20x20",
-      "scale" : "2x"
+      "scale" : "2x",
+      "filename" : "oauthswift-icon-iphone-20@2x.png"
     },
     {
       "idiom" : "iphone",
       "size" : "20x20",
-      "scale" : "3x"
+      "scale" : "3x",
+      "filename" : "oauthswift-icon-iphone-20@3x.png"
     },
     {
       "size" : "29x29",
@@ -19,7 +21,8 @@
     {
       "idiom" : "iphone",
       "size" : "29x29",
-      "scale" : "3x"
+      "scale" : "3x",
+      "filename" : "oauthswift-icon-iphone-29@3x.png"
     },
     {
       "size" : "40x40",
@@ -30,7 +33,8 @@
     {
       "idiom" : "iphone",
       "size" : "40x40",
-      "scale" : "3x"
+      "scale" : "3x",
+      "filename" : "oauthswift-icon-iphone-40@3x.png"
     },
     {
       "size" : "60x60",
@@ -47,32 +51,38 @@
     {
       "idiom" : "ipad",
       "size" : "20x20",
-      "scale" : "1x"
+      "scale" : "1x",
+      "filename" : "oauthswift-icon-ipad-20@1x.png"
     },
     {
       "idiom" : "ipad",
       "size" : "20x20",
-      "scale" : "2x"
+      "scale" : "2x",
+      "filename" : "oauthswift-icon-ipad-20@2x.png"
     },
     {
       "idiom" : "ipad",
       "size" : "29x29",
-      "scale" : "1x"
+      "scale" : "1x",
+      "filename" : "oauthswift-icon-ipad-29@1x.png"
     },
     {
       "idiom" : "ipad",
       "size" : "29x29",
-      "scale" : "2x"
+      "scale" : "2x",
+      "filename" : "oauthswift-icon-ipad-29@2x.png"
     },
     {
       "idiom" : "ipad",
       "size" : "40x40",
-      "scale" : "1x"
+      "scale" : "1x",
+      "filename" : "oauthswift-icon-ipad-40@1x.png"
     },
     {
       "idiom" : "ipad",
       "size" : "40x40",
-      "scale" : "2x"
+      "scale" : "2x",
+      "filename" : "oauthswift-icon-ipad-40@2x.png"
     },
     {
       "size" : "76x76",

@@ -4,7 +4,7 @@ Pod::Spec.new do |s|
   s.license = 'MIT'
   s.summary = 'Swift based OAuth library for iOS and macOS.'
   s.homepage = 'https://github.com/OAuthSwift/OAuthSwift'
-  s.social_media_url = 'http://twitter.com/dongrify'
+  s.social_media_url = 'http://twitter.com/dongrium'
   s.authors = {
     'Dongri Jin' => 'dongrify@gmail.com',
     'Eric Marchand' => 'eric.marchand.n7@gmail.com'

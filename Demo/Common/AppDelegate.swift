@@ -57,7 +57,28 @@ extension AppDelegate: UIApplicationDelegate {
     }
 
 }
-    
+
+// MARK: SceneDelegate
+/// The scene-based life cycle is required to launch an application built with the latest SDK.
+/// The window is created by the system from the storyboard defined into Info.plist.
+@available(iOS 13.0, *)
+class SceneDelegate: UIResponder, UIWindowSceneDelegate {
+
+    var window: UIWindow?
+
+    func scene(_ scene: UIScene, willConnectTo session: UISceneSession, options connectionOptions: UIScene.ConnectionOptions) {
+        // the color of what can be pressed, in the whole application
+        self.window?.tintColor = Theme.accent
+    }
+
+    func scene(_ scene: UIScene, openURLContexts URLContexts: Set<UIOpenURLContext>) {
+        guard let url = URLContexts.first?.url else {
+            return
+        }
+        AppDelegate.sharedInstance.applicationHandle(url: url)
+    }
+}
+
 #elseif os(OSX)
 extension AppDelegate: NSApplicationDelegate {
 

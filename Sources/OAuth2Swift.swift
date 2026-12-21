@@ -130,6 +130,10 @@ open class OAuth2Swift: OAuthSwift {
 
             if let accessToken = responseParameters["access_token"] {
                 this.client.credential.oauthToken = accessToken.safeStringByRemovingPercentEncoding
+                if this.client.credential.isDPoPEnabled {
+                    // No token request here, so the token cannot be bound to the key: do not send it as DPoP token.
+                    this.client.credential.oauthTokenType = responseParameters["token_type"]?.safeStringByRemovingPercentEncoding ?? "Bearer"
+                }
                 if let expiresIn: String = responseParameters["expires_in"], let offset = Double(expiresIn) {
                     this.client.credential.oauthTokenExpiresAt = Date(timeInterval: offset, since: Date())
                 }
