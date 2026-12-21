@@ -457,6 +457,30 @@ let isWaiting = oauthswift.authorize(withVerifier: code)
 
 `authorize(withVerifier:)` returns `false` and does nothing when no authorization waits for a code. Call `oauthswift.cancel()` if the user gives up.
 
+#### Uploading a file
+
+`postMultiPartRequest` sends a `multipart/form-data` body. With OAuth 1.0a, what is given as `parameters` is written in the body and is also part of the signature. Some providers expect this. A server which follows RFC 5849 signs no parameter of a multipart body and answers 401: give it the fields as parts, which are written the same way in the body and are not signed.
+
+```swift
+let multiparts = [
+    // a field of the form
+    OAuthSwiftMultipartData(name: "description", data: Data("My file".utf8), fileName: nil, mimeType: nil),
+    // the file
+    OAuthSwiftMultipartData(name: "file", data: fileData, fileName: "track.gpx", mimeType: "application/gpx+xml")
+]
+oauthswift.client.postMultiPartRequest("https://api.server.example.com/upload", method: .POST,
+                                       parameters: [:], multiparts: multiparts) { result in
+    switch result {
+    case .success(let response):
+        print(response.string ?? "")
+    case .failure(let error):
+        print(error.localizedDescription)
+    }
+}
+```
+
+`postImage` is a shortcut for one JPEG image in a field named `media`.
+
 ## Errors
 
 The failures are `OAuthSwiftError` values.

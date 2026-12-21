@@ -173,6 +173,67 @@ class OAuthSwiftClientTests: XCTestCase {
         XCTAssertTrue(urlRequest.httpShouldHandleCookies)
     }
 
+    // MARK: OAuth 1 signature of a multipart request
+
+    /// The OAuth parameters of the `Authorization` header: OAuth oauth_nonce="...", oauth_signature="..."
+    func oauthParameters(of request: OAuthSwiftHTTPRequest) -> [String: String] {
+        var parameters = [String: String]()
+        let authorization = request.config.urlRequest.value(forHTTPHeaderField: "Authorization") ?? ""
+        for component in authorization.dropFirst("OAuth ".count).components(separatedBy: ", ") {
+            let pair = component.components(separatedBy: "=")
+            if pair.count == 2 {
+                parameters[pair[0]] = pair[1].trimmingCharacters(in: CharacterSet(charactersIn: "\"")).removingPercentEncoding
+            }
+        }
+        return parameters
+    }
+
+    /// The signature of the request, computed again with these parameters of the body
+    func expectedSignature(of request: OAuthSwiftHTTPRequest, bodyParameters: [String: String], client: OAuthSwiftClient) -> String {
+        var parameters: OAuthSwift.Parameters = oauthParameters(of: request)
+        parameters.removeValue(forKey: "oauth_signature")
+        for (name, value) in bodyParameters {
+            parameters[name] = value
+        }
+        return client.credential.signature(method: .POST, url: URL(string: url)!, parameters: parameters)
+    }
+
+    func makeOAuth1Client() -> OAuthSwiftClient {
+        return OAuthSwiftClient(consumerKey: "key", consumerSecret: "secret", oauthToken: "token", oauthTokenSecret: "tokensecret", version: .oauth1)
+    }
+
+    func testMultipartParametersAreSigned() {
+        let client = makeOAuth1Client()
+        let file = OAuthSwiftMultipartData(name: "file", data: Data("binary".utf8), fileName: "file.txt", mimeType: "text/plain")
+
+        let request = client.makeMultiPartRequest(url, method: .POST, parameters: ["description": "My file"], multiparts: [file])!
+
+        let signature = oauthParameters(of: request)["oauth_signature"]
+        XCTAssertNotNil(signature)
+        XCTAssertEqual(signature, expectedSignature(of: request, bodyParameters: ["description": "My file"], client: client))
+        XCTAssertNotEqual(signature, expectedSignature(of: request, bodyParameters: [:], client: client))
+    }
+
+    /// For a server which signs no parameter of a multipart body (RFC 5849): the fields are given as parts
+    func testMultipartFieldsGivenAsPartsAreNotSigned() {
+        let client = makeOAuth1Client()
+        let multiparts = [
+            OAuthSwiftMultipartData(name: "description", data: Data("My file".utf8), fileName: nil, mimeType: nil),
+            OAuthSwiftMultipartData(name: "file", data: Data("binary".utf8), fileName: "file.txt", mimeType: "text/plain")
+        ]
+
+        let request = client.makeMultiPartRequest(url, method: .POST, parameters: [:], multiparts: multiparts)!
+
+        let signature = oauthParameters(of: request)["oauth_signature"]
+        XCTAssertNotNil(signature)
+        XCTAssertEqual(signature, expectedSignature(of: request, bodyParameters: [:], client: client))
+
+        // the field is in the body, written as a parameter would be
+        let body = String(data: request.config.urlRequest.httpBody!, encoding: OAuthSwiftDataEncoding)
+        XCTAssertTrue(body?.contains("Content-Disposition: form-data; name=\"description\"\r\n\r\nMy file\r\n") == true)
+        XCTAssertTrue(body?.contains("Content-Disposition: form-data; name=\"file\"; filename=\"file.txt\"\r\nContent-Type: text/plain\r\n\r\nbinary\r\n") == true)
+    }
+
     func testMultiPartBodyFromParams() {
         let binary = "binary".data(using: OAuthSwiftDataEncoding)!
         let parameters: OAuthSwift.Parameters = [ "media": binary, "a": "b" ]
