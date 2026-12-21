@@ -105,6 +105,7 @@ extension OAuthSwift {
     public typealias Headers = [String: String]
     public typealias ConfigParameters = [String: String]
     // MARK: callback alias
+    // swiftlint:disable:next large_tuple
     public typealias TokenSuccess = (credential: OAuthSwiftCredential, response: OAuthSwiftResponse?, parameters: Parameters)
     public typealias TokenCompletionHandler = (Result<TokenSuccess, OAuthSwiftError>) -> Void
     public typealias TokenRenewedHandler = (Result<OAuthSwiftCredential, Never>) -> Void

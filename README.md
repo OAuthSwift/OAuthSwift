@@ -6,6 +6,8 @@
 
 Swift based OAuth library for iOS, macOS, tvOS, watchOS and visionOS.
 
+Requires iOS 17.0, macOS 14.0, tvOS 17.0 or watchOS 10.0.
+
 ## Support OAuth1.0, OAuth2.0
 
 Twitter, Flickr, Github, Instagram, Foursquare, Fitbit, Withings, Linkedin, Dropbox, Dribbble, Salesforce, BitBucket, GoogleDrive, Smugmug, Intuit, Zaim, Tumblr, Slack, Uber, Facebook, Spotify, SoundCloud, Twitch, Reddit, etc
@@ -244,7 +246,7 @@ oauthswift = OAuth2Swift(
     accessTokenUrl: "https://server.com/oauth/token",
     responseType:   "code"
 )
-// enable DPoP before authorizing (iOS 13, macOS 10.15, tvOS 13, watchOS 6)
+// enable DPoP before authorizing
 let signer = OAuthSwiftDPoPP256Signer()
 oauthswift.client.credential.dpopSigner = signer
 
@@ -413,8 +415,6 @@ func forget() {
     SecItemDelete(keychainItem as CFDictionary)
 }
 ```
-
-`OAuthSwiftDPoPP256Signer` needs iOS 13, macOS 10.15, tvOS 13 or watchOS 6. If your application supports older versions, put the lines which use it inside `if #available`, or remove them if you do not use DPoP.
 
 Then use them with your `oauthswift` object:
 

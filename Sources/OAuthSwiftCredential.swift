@@ -12,11 +12,12 @@ public protocol OAuthSwiftCredentialHeadersFactory {
     func make(_ url: URL, method: OAuthSwiftHTTPRequest.Method, parameters: OAuthSwift.Parameters, body: Data?) -> [String: String]
 }
 
+// swiftlint:disable class_delegate_protocol
 /// Allow to sign
-// swiftlint:disable:next class_delegate_protocol
 public protocol OAuthSwiftSignatureDelegate {
     static func sign(hashMethod: OAuthSwiftHashMethod, key: Data, message: Data) -> Data?
 }
+// swiftlint:enable class_delegate_protocol
 
 // The hash method used.
 public enum OAuthSwiftHashMethod: String {
@@ -380,10 +381,8 @@ open class OAuthSwiftCredential: NSObject, NSSecureCoding, Codable {
     open func authorizationParametersWithSignature(method: OAuthSwiftHTTPRequest.Method, url: URL, parameters: OAuthSwift.Parameters, body: Data? = nil, timestamp: String, nonce: String) -> OAuthSwift.Parameters {
         var authorizationParameters = self.authorizationParameters(body, timestamp: timestamp, nonce: nonce)
 
-        for (key, value) in parameters {
-            if key.hasPrefix("oauth_") {
-                authorizationParameters.updateValue(value, forKey: key)
-            }
+        for (key, value) in parameters where key.hasPrefix("oauth_") {
+            authorizationParameters.updateValue(value, forKey: key)
         }
 
         let combinedParameters = authorizationParameters.join(parameters)

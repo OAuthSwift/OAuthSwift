@@ -89,7 +89,7 @@ open class OAuthWebViewController: OAuthViewController, OAuthSwiftURLHandlerType
             let completion: () -> Void = { [unowned self] in
                 self.delegate?.oauthWebViewControllerDidPresent()
             }
-            if let navigationController = self.navigationController, (!useTopViewControlerInsteadOfNavigation || self.topViewController == nil) {
+            if let navigationController = self.navigationController, !useTopViewControlerInsteadOfNavigation || self.topViewController == nil {
                 navigationController.pushViewController(self, animated: presentViewControllerAnimated)
             } else if let p = self.parent {
                 p.present(self, animated: presentViewControllerAnimated, completion: completion)
@@ -139,7 +139,7 @@ open class OAuthWebViewController: OAuthViewController, OAuthSwiftURLHandlerType
             let completion: () -> Void = { [weak self] in
                 self?.delegate?.oauthWebViewControllerDidDismiss()
             }
-            if let navigationController = self.navigationController, (!useTopViewControlerInsteadOfNavigation || self.topViewController == nil) {
+            if let navigationController = self.navigationController, !useTopViewControlerInsteadOfNavigation || self.topViewController == nil {
                 navigationController.popViewController(animated: dismissViewControllerAnimated)
             } else if let parentViewController = self.parent {
                 // The presenting view controller is responsible for dismissing the view controller it presented

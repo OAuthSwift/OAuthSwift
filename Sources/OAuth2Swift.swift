@@ -35,10 +35,10 @@ open class OAuth2Swift: OAuthSwift {
     /// if exists, will deal with custom 'refresh-token' response, encapsulating data in a supplementary json keypath, ie: "body"
     var customKeypath: String?
     /// if exists, will be send into the 'refresh-token' request
-    var customAccessTokenParams: Dictionary<String,String>? = nil
+    var customAccessTokenParams: [String: String]?
 
     // MARK: init
-    public init(consumerKey: String, consumerSecret: String, authorizeUrl: URLConvertible, accessTokenUrl: URLConvertible? = nil, responseType: String, contentType: String? = nil, customKeypath: String? = nil, customAccessTokenParams: Dictionary<String,String>? = nil) {
+    public init(consumerKey: String, consumerSecret: String, authorizeUrl: URLConvertible, accessTokenUrl: URLConvertible? = nil, responseType: String, contentType: String? = nil, customKeypath: String? = nil, customAccessTokenParams: [String: String]? = nil) {
         self.accessTokenUrl = accessTokenUrl?.string
         self.contentType = contentType
         self.consumerKey = consumerKey
@@ -57,7 +57,7 @@ open class OAuth2Swift: OAuthSwift {
                 return nil
         }
         let customKeypath = parameters["customKeypath"]
-        
+
         if let accessTokenUrl = parameters["accessTokenUrl"] {
             self.init(consumerKey: consumerKey, consumerSecret: consumerSecret,
                       authorizeUrl: authorizeUrl, accessTokenUrl: accessTokenUrl,
@@ -223,7 +223,7 @@ open class OAuth2Swift: OAuthSwift {
         parameters["client_id"] = self.consumerKey
         parameters["code"] = code
         parameters["grant_type"] = "authorization_code"
-        
+
         // if exists, will add custom parameters if needed for the distant OAuth2 server
         if let customParameters = self.customAccessTokenParams {
             parameters += customParameters
@@ -246,11 +246,11 @@ open class OAuth2Swift: OAuthSwift {
         }
 
         OAuthSwift.log?.trace("Add security parameters: \(parameters)")
-        return requestOAuthAccessToken(withParameters: parameters, headers: headers,customKeypath: self.customKeypath, completionHandler: completion)
+        return requestOAuthAccessToken(withParameters: parameters, headers: headers, customKeypath: self.customKeypath, completionHandler: completion)
     }
 
     @discardableResult
-    open func renewAccessToken(withRefreshToken refreshToken: String, parameters: OAuthSwift.Parameters? = nil, headers: OAuthSwift.Headers? = nil, customKeypath: String? = nil, customAccessTokenParams: Dictionary<String,String>? = nil, completionHandler completion: @escaping TokenCompletionHandler) -> OAuthSwiftRequestHandle? {
+    open func renewAccessToken(withRefreshToken refreshToken: String, parameters: OAuthSwift.Parameters? = nil, headers: OAuthSwift.Headers? = nil, customKeypath: String? = nil, customAccessTokenParams: [String: String]? = nil, completionHandler completion: @escaping TokenCompletionHandler) -> OAuthSwiftRequestHandle? {
         return self.client.renewAccessToken(accessTokenUrl: self.accessTokenUrl, withRefreshToken: refreshToken,
                                             parameters: parameters ?? OAuthSwift.Parameters(),
                                             headers: headers, customKeypath: customKeypath, customAccessTokenParams: customAccessTokenParams,

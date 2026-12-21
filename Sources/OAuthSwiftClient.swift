@@ -140,7 +140,7 @@ open class OAuthSwiftClient: NSObject {
     }
 
     open func makeMultiPartRequest(_ url: URLConvertible, method: OAuthSwiftHTTPRequest.Method, parameters: OAuthSwift.Parameters = [:], multiparts: [OAuthSwiftMultipartData] = [], headers: OAuthSwift.Headers? = nil) -> OAuthSwiftHTTPRequest? {
-        let boundary = "AS-boundary-\(arc4random())-\(arc4random())"
+        let boundary = "AS-boundary-\(UInt32.random(in: UInt32.min...UInt32.max))-\(UInt32.random(in: UInt32.min...UInt32.max))"
         let type = "multipart/form-data; boundary=\(boundary)"
         let body = self.multiDataFromObject(parameters, multiparts: multiparts, boundary: boundary)
 
@@ -216,7 +216,7 @@ open class OAuthSwiftClient: NSObject {
 
     // MARK: Refresh Token
     @discardableResult
-    open func renewAccessToken(accessTokenUrl: URLConvertible?, withRefreshToken refreshToken: String, parameters: OAuthSwift.Parameters? = nil, headers: OAuthSwift.Headers? = nil, contentType: String? = nil, accessTokenBasicAuthentification: Bool = false, customKeypath: String? = nil, customAccessTokenParams: Dictionary<String,String>? = nil, completionHandler completion: @escaping OAuthSwift.TokenCompletionHandler) -> OAuthSwiftRequestHandle? {
+    open func renewAccessToken(accessTokenUrl: URLConvertible?, withRefreshToken refreshToken: String, parameters: OAuthSwift.Parameters? = nil, headers: OAuthSwift.Headers? = nil, contentType: String? = nil, accessTokenBasicAuthentification: Bool = false, customKeypath: String? = nil, customAccessTokenParams: [String: String]? = nil, completionHandler completion: @escaping OAuthSwift.TokenCompletionHandler) -> OAuthSwiftRequestHandle? {
         // The current access token isn't needed anymore.
         self.credential.oauthToken = ""
 
@@ -224,7 +224,7 @@ open class OAuthSwiftClient: NSObject {
         parameters["client_id"] = self.credential.consumerKey
         parameters["refresh_token"] = refreshToken
         parameters["grant_type"] = "refresh_token"
-        
+
         // if exists, will add custom parameters if needed for the distant OAuth2 server
         if let customParameters = customAccessTokenParams {
             parameters += customParameters
@@ -236,10 +236,10 @@ open class OAuthSwiftClient: NSObject {
         }
 
         OAuthSwift.log?.trace("Renew access token, parameters: \(parameters)")
-        return requestOAuthAccessToken(accessTokenUrl: accessTokenUrl, withParameters: parameters, headers: headers, contentType: contentType, accessTokenBasicAuthentification: accessTokenBasicAuthentification,customKeypath: customKeypath, completionHandler: completion)
+        return requestOAuthAccessToken(accessTokenUrl: accessTokenUrl, withParameters: parameters, headers: headers, contentType: contentType, accessTokenBasicAuthentification: accessTokenBasicAuthentification, customKeypath: customKeypath, completionHandler: completion)
     }
 
-    func requestOAuthAccessToken(accessTokenUrl: URLConvertible?, withParameters parameters: OAuthSwift.Parameters, headers: OAuthSwift.Headers? = nil, contentType: String? = nil, accessTokenBasicAuthentification: Bool = false, customKeypath: String? = nil, customAccessTokenParams: Dictionary<String,String>? = nil, completionHandler completion: @escaping OAuthSwift.TokenCompletionHandler) -> OAuthSwiftRequestHandle? {
+    func requestOAuthAccessToken(accessTokenUrl: URLConvertible?, withParameters parameters: OAuthSwift.Parameters, headers: OAuthSwift.Headers? = nil, contentType: String? = nil, accessTokenBasicAuthentification: Bool = false, customKeypath: String? = nil, customAccessTokenParams: [String: String]? = nil, completionHandler completion: @escaping OAuthSwift.TokenCompletionHandler) -> OAuthSwiftRequestHandle? {
         OAuthSwift.log?.trace("Request Oauth access token ...")
         let completionHandler: OAuthSwiftHTTPRequest.CompletionHandler = { [weak self] result in
             guard let this = self else {
@@ -259,10 +259,10 @@ open class OAuthSwiftClient: NSObject {
                 } else {
                     responseParameters = response.string?.parametersFromQueryString ?? [:]
                 }
-                
+
                 // if response datas are not in the root of the json, ie nested in a keypath
                 // ex:
-                //{
+                // {
                 //    "status": [{integer} API response status],
                 //    "body": {
                 //        "access_token": [{string} Your new access_token],
@@ -272,9 +272,9 @@ open class OAuthSwiftClient: NSObject {
                 //        "refresh_token": [{string} Your new refresh_token],
                 //        "userid": [{string} The ID of the user]
                 //    }
-                //}
+                // }
                 // here objects are nested into "body"
-                if let _customKeypath = customKeypath , let nestedResponseParameters = responseParameters[_customKeypath] as? [String: Any]{
+                if let _customKeypath = customKeypath, let nestedResponseParameters = responseParameters[_customKeypath] as? [String: Any] {
                     responseParameters = nestedResponseParameters
                 }
 
@@ -330,10 +330,9 @@ open class OAuthSwiftClient: NSObject {
             // special headers
             var finalHeaders: OAuthSwift.Headers? = headers
             if accessTokenBasicAuthentification {
-                let authentification = "\(self.credential.consumerKey):\(self.credential.consumerSecret)".data(using: String.Encoding.utf8)
-                if let base64Encoded = authentification?.base64EncodedString(options: Data.Base64EncodingOptions(rawValue: 0)) {
-                    finalHeaders += ["Authorization": "Basic \(base64Encoded)"] as OAuthSwift.Headers
-                }
+                let authentification = Data("\(self.credential.consumerKey):\(self.credential.consumerSecret)".utf8)
+                let base64Encoded = authentification.base64EncodedString(options: Data.Base64EncodingOptions(rawValue: 0))
+                finalHeaders += ["Authorization": "Basic \(base64Encoded)"] as OAuthSwift.Headers
             }
             // Request new access token by disabling check on current token expiration. This is safe because the implementation wants the user to retrieve a new token.
             return self.request(accessTokenUrl, method: .POST, parameters: parameters, headers: finalHeaders, checkTokenExpiration: false, completionHandler: completionHandler)

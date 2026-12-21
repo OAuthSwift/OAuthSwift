@@ -70,7 +70,7 @@ public enum OAuthSwiftError: Error {
         case .stateNotEqual: return Code.stateNotEqual
         case .serverError: return Code.serverError
         case .encodingError: return Code.encodingError
-        case .cancelled : return Code.cancelled
+        case .cancelled: return Code.cancelled
         case .requestCreation: return Code.requestCreation
         case .missingToken: return Code.missingToken
         case .retain: return Code.retain
@@ -117,10 +117,10 @@ extension OAuthSwiftError: CustomStringConvertible {
         case .missingToken: return "missingToken"
         case .retain: return "retain"
         case .requestError(let e, _): return "requestError[\(e)]"
-        case .slowDown : return "slowDown"
-        case .accessDenied : return "accessDenied"
+        case .slowDown: return "slowDown"
+        case .accessDenied: return "accessDenied"
         case .authorizationPending: return "authorizationPending"
-        case .cancelled : return "cancelled"
+        case .cancelled: return "cancelled"
         }
     }
 }

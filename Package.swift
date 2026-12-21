@@ -25,7 +25,10 @@ import PackageDescription
 let package = Package(
     name: "OAuthSwift",
     platforms: [
-        .iOS(.v17)
+        .iOS(.v17),
+        .macOS(.v14),
+        .tvOS(.v17),
+        .watchOS(.v10)
     ],
     products: [
         .library(name: "OAuthSwift", targets: ["OAuthSwift"]),
