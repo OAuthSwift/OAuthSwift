@@ -1,4 +1,4 @@
-// swift-tools-version:5.0
+// swift-tools-version:5.9
 // Package.swift
 /*
  The MIT License (MIT)
@@ -24,6 +24,9 @@ import PackageDescription
 
 let package = Package(
     name: "OAuthSwift",
+    platforms: [
+        .iOS(.v17)
+    ],
     products: [
         .library(name: "OAuthSwift", targets: ["OAuthSwift"]),
     ],
@@ -34,11 +37,11 @@ let package = Package(
     ],
     targets: [
         .target(name: "OAuthSwift", dependencies: [], path: "Sources"),
-        .testTarget(name: "OAuthSwiftTests", dependencies: ["OAuthSwift", "Erik", "Kanna", "Swifter"], path: "OAuthSwiftTests"),
+        .testTarget(name: "OAuthSwiftTests", dependencies: ["OAuthSwift", "Erik", "Kanna", .product(name: "Swifter", package: "swifter")], path: "OAuthSwiftTests"),
     ]
 )
 
 #if os(Linux)
 package.dependencies.append(.package(url: "https://github.com/apple/swift-crypto.git", from: "1.0.0"))
-package.targets[0].dependencies.append("Crypto")
+package.targets[0].dependencies.append(.product(name: "Crypto", package: "swift-crypto"))
 #endif

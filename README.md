@@ -37,7 +37,7 @@ section, drag and drop OAuthSwift.framework from the Carthage/Build/iOS folder o
 * Podfile
 
 ```ruby
-platform :ios, '10.0'
+platform :ios, '17.0'
 use_frameworks!
 
 pod 'OAuthSwift', '~> 3.0.0'

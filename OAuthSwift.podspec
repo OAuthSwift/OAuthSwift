@@ -15,7 +15,7 @@ Pod::Spec.new do |s|
   s.source = { git: 'https://github.com/OAuthSwift/OAuthSwift.git', tag: s.version }
   s.source_files = 'Sources/**/*.swift'
   s.swift_versions = ['5.0', '5.1']
-  s.ios.deployment_target = '9.0'
+  s.ios.deployment_target = '17.0'
   s.osx.deployment_target = '10.10'
   s.tvos.deployment_target = '9.0'
   s.watchos.deployment_target = '3.0'
