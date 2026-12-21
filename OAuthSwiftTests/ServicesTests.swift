@@ -64,20 +64,22 @@ class ServicesTests: XCTestCase {
         }
     }
     
-    func testDropBox() {
-        testService("Dropbox")
+    func testDropBox() throws {
+        try testService("Dropbox")
     }
     
-    func testBitBucket() {
-        testService("BitBucket")
+    func testBitBucket() throws {
+        try testService("BitBucket")
     }
     
-    func testService(_ service: String) {
-        if let param = services[service] {
-            self.testService(service, serviceParameters: param)
-        } else {
-            XCTFail("No parameters for \(service). Test ignored")
+    /// These tests sign in to the real service. They need the key and the secret of an application,
+    /// filled into Services.plist or its copy at `confPath`, and the account of a user, see ServicesTest.plist.
+    /// Without a key there is nothing to test: the test is skipped, it does not fail.
+    func testService(_ service: String) throws {
+        guard let param = services[service], Services.isConfigured(param) else {
+            throw XCTSkip("\(service) is not configured: no consumer key in \(confPath)")
         }
+        self.testService(service, serviceParameters: param)
     }
     
     func testService(_ service: String, serviceParameters: [String: String]) {
