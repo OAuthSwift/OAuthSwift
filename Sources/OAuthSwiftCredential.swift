@@ -126,6 +126,10 @@ open class OAuthSwiftCredential: NSObject, NSSecureCoding, Codable {
     open var version: Version = .oauth1
     open var signatureMethod: SignatureMethod = .HMAC_SHA1
 
+    /// OAuth 1: while this is true, the requests are signed without the token and its secret.
+    /// A request token is asked this way: the token of a previous authorization must not be presented.
+    var signsWithoutToken = false
+
     /// hook to replace headers creation
     open var headersFactory: OAuthSwiftCredentialHeadersFactory?
 
@@ -403,14 +407,14 @@ open class OAuthSwiftCredential: NSObject, NSSecureCoding, Codable {
             authorizationParameters["oauth_body_hash"] = hash.base64EncodedString(options: [])
         }
 
-        if !self.oauthToken.isEmpty {
+        if !self.oauthToken.isEmpty && !self.signsWithoutToken {
             authorizationParameters["oauth_token"] = self.oauthToken
         }
         return authorizationParameters
     }
 
     open func signature(method: OAuthSwiftHTTPRequest.Method, url: URL, parameters: OAuthSwift.Parameters) -> String {
-        let encodedTokenSecret = self.oauthTokenSecret.urlEncoded
+        let encodedTokenSecret = self.signsWithoutToken ? "" : self.oauthTokenSecret.urlEncoded
         let encodedConsumerSecret = self.consumerSecret.urlEncoded
 
         let signingKey = "\(encodedConsumerSecret)&\(encodedTokenSecret)"

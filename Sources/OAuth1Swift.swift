@@ -205,6 +205,13 @@ open class OAuth1Swift: OAuthSwift {
             }
         }
 
+        // A request token is asked without token. The credential can hold the token of a previous authorization
+        // (cancelled, failed or finished): it must not be sent, and its secret must not sign the request.
+        // The request is signed when it is created, in `post`. The credential itself is not modified.
+        let credential = self.client.credential
+        credential.signsWithoutToken = true
+        defer { credential.signsWithoutToken = false }
+
         if let handle = self.client.post(
             self.requestTokenUrl, parameters: parameters, headers: headers,
             completionHandler: completionHandler) {

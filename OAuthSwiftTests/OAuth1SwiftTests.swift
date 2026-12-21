@@ -200,6 +200,101 @@ class OAuth1SwiftTests: XCTestCase {
         XCTAssertFalse(oauth.authorize(withVerifier: "123456"), "The authorization is finished")
     }
 
+    // MARK: request token asked again with the same object
+
+    /// With PLAINTEXT the signature is the signing key: "consumer secret&token secret"
+    func makePlaintextOAuth() -> OAuth1Swift {
+        let oauth = makeOAuth()
+        oauth.client.credential.signatureMethod = .PLAINTEXT
+        return oauth
+    }
+
+    func testRequestTokenAfterCancel() {
+        let oauth = makePlaintextOAuth()
+
+        startOutOfBandAuthorization(oauth) { _ in }
+        oauth.cancel()
+        // the token of the cancelled authorization is still in the credential
+        XCTAssertEqual(oauth.client.credential.oauthToken, server.oauth_request_token)
+        XCTAssertEqual(oauth.client.credential.oauthTokenSecret, server.oauth_request_token_secret)
+
+        startOutOfBandAuthorization(oauth) { _ in }
+
+        let parameters = server.parameters(ofV1Request: "requestToken")
+        XCTAssertNil(parameters["oauth_token"], "A request token is asked without token")
+        XCTAssertEqual(parameters["oauth_signature"], "\(server.valid_secret)&", "The secret of the previous token does not sign the request")
+        XCTAssertEqual(parameters["oauth_callback"], "oob")
+        XCTAssertFalse(oauth.client.credential.signsWithoutToken)
+        oauth.cancel()
+    }
+
+    func testRequestTokenAfterSuccess() {
+        let oauth = makePlaintextOAuth()
+
+        let completed = self.expectation(description: "request should succeed")
+        startOutOfBandAuthorization(oauth) { result in
+            if case .success = result {
+                completed.fulfill()
+            }
+        }
+        XCTAssertTrue(oauth.authorize(withVerifier: "123456"))
+        wait(for: [completed], timeout: DefaultTimeout)
+
+        // the access token request is signed with the request token
+        let accessParameters = server.parameters(ofV1Request: "accessToken")
+        XCTAssertEqual(accessParameters["oauth_token"], server.oauth_request_token)
+        XCTAssertEqual(accessParameters["oauth_signature"], "\(server.valid_secret)&\(server.oauth_request_token_secret)")
+        XCTAssertEqual(oauth.client.credential.oauthToken, server.oauth_token)
+
+        // sign in again: the access token is not presented
+        startOutOfBandAuthorization(oauth) { _ in }
+
+        let parameters = server.parameters(ofV1Request: "requestToken")
+        XCTAssertNil(parameters["oauth_token"], "A request token is asked without token")
+        XCTAssertEqual(parameters["oauth_signature"], "\(server.valid_secret)&")
+        oauth.cancel()
+    }
+
+    func testRequestTokenWithHMAC() {
+        let oauth = makeOAuth()
+        oauth.client.credential.oauthToken = "previous"
+        oauth.client.credential.oauthTokenSecret = "previoussecret"
+
+        startOutOfBandAuthorization(oauth) { _ in }
+
+        let parameters = server.parameters(ofV1Request: "requestToken")
+        XCTAssertNil(parameters["oauth_token"], "A request token is asked without token")
+        XCTAssertEqual(parameters["oauth_signature_method"], "HMAC-SHA1")
+        oauth.cancel()
+    }
+
+    func testCredentialIsKeptWhenRequestTokenFails() {
+        let oauth = OAuth1Swift(
+            consumerKey: server.valid_key,
+            consumerSecret: server.valid_secret,
+            requestTokenUrl: "\(server.v1)unknown",
+            authorizeUrl: server.authorizeURL,
+            accessTokenUrl: server.accessTokenURL
+        )
+        // signed in
+        oauth.client.credential.oauthToken = "previous"
+        oauth.client.credential.oauthTokenSecret = "previoussecret"
+
+        let failed = self.expectation(description: "request should fail")
+        oauth.authorize(withCallbackURL: URL(string: callbackURL)!) { result in
+            if case .failure = result {
+                failed.fulfill()
+            }
+        }
+        // the credential is not modified while the request token is asked
+        XCTAssertEqual(oauth.client.credential.oauthToken, "previous")
+        wait(for: [failed], timeout: DefaultTimeout)
+
+        XCTAssertEqual(oauth.client.credential.oauthToken, "previous")
+        XCTAssertEqual(oauth.client.credential.oauthTokenSecret, "previoussecret")
+        XCTAssertFalse(oauth.client.credential.signsWithoutToken)
+    }
+
     // MARK: OAuthBin: not respoding anymore, TODO new test on fake server must be implemented
     let requestTokenUrl = "http://www.oauthbin.com/v1/request-token"
     let accessTokenUrl = "http://www.oauthbin.com/v1/access-token"
