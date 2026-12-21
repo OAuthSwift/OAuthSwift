@@ -1,0 +1,44 @@
+# OAuthSwift
+
+> OAuthSwift is a Swift library for OAuth 1.0a and OAuth 2.0 (authorization code, PKCE, refresh tokens, DPoP) on iOS, macOS, tvOS, watchOS and visionOS. The current version is 3.0.0. It requires iOS 17.0, macOS 14.0, tvOS 17.0 or watchOS 10.0, and Swift tools 5.9 (Xcode 15).
+
+What to know before writing code with OAuthSwift:
+
+- Write the API of the versions 2 and 3: one completion handler which receives a `Result`. The pairs of `success:` and `failure:` closures of the versions 1.x, common in older articles, do not compile.
+- Keep the `OAuth2Swift` or `OAuth1Swift` object in a property. If it is released before the callback, the sign-in fails with `OAuthSwiftError.retain`.
+- The application must give the callback URL to `OAuthSwift.handle(url:)`, with the sign-in sheet of the system too. Filter the URL on its scheme, not on its host.
+- Register the scheme of the callback URL in `Info.plist`, and the callback URL as redirect URI at the provider.
+- With `responseType: "code"`, `accessTokenUrl` is needed.
+- OAuthSwift stores nothing. Save `OAuthSwiftCredential` (it is `Codable`) in a protected place such as the Keychain, restore it at launch, and save it again when a token is renewed.
+- `startAuthorizedRequest` renews an expired access token with the refresh token. The functions of `oauthswift.client` do not.
+- DPoP is opt-in: set `credential.dpopSigner` before `authorize`, and keep the private key with the tokens.
+
+## Docs
+
+- [Integration guide](https://raw.githubusercontent.com/OAuthSwift/OAuthSwift/main/Docs/Integration.md): how to add a sign-in to an application, step by step, with a complete class for OAuth 2.0 with PKCE, requests, token renewal and storage. Start here.
+- [Migration guide](https://raw.githubusercontent.com/OAuthSwift/OAuthSwift/main/Docs/Migration.md): what changes from 2.x to 3.0 and from 1.x to 3.0, with the code before and after.
+- [README](https://raw.githubusercontent.com/OAuthSwift/OAuthSwift/main/README.md): installation, the other flows, the ways to open the sign-in page, DPoP in detail, the links to the documentation of the providers.
+
+## API
+
+- [OAuth2Swift.swift](https://raw.githubusercontent.com/OAuthSwift/OAuthSwift/main/Sources/OAuth2Swift.swift): OAuth 2.0, the `authorize` functions, `renewAccessToken`, `startAuthorizedRequest`.
+- [OAuth1Swift.swift](https://raw.githubusercontent.com/OAuthSwift/OAuthSwift/main/Sources/OAuth1Swift.swift): OAuth 1.0a.
+- [OAuthSwiftClient.swift](https://raw.githubusercontent.com/OAuthSwift/OAuthSwift/main/Sources/OAuthSwiftClient.swift): the signed requests (`get`, `post`, `request`...).
+- [OAuthSwiftCredential.swift](https://raw.githubusercontent.com/OAuthSwift/OAuthSwift/main/Sources/OAuthSwiftCredential.swift): the tokens and their encoding.
+- [OAuthSwiftError.swift](https://raw.githubusercontent.com/OAuthSwift/OAuthSwift/main/Sources/OAuthSwiftError.swift): the errors.
+- [OAuthSwiftDPoP.swift](https://raw.githubusercontent.com/OAuthSwift/OAuthSwift/main/Sources/OAuthSwiftDPoP.swift): DPoP (RFC 9449) and the `OAuthSwiftDPoPSigner` protocol.
+- [OAuthSwiftDPoPP256Signer.swift](https://raw.githubusercontent.com/OAuthSwift/OAuthSwift/main/Sources/OAuthSwiftDPoPP256Signer.swift): the provided DPoP signer, a P-256 key.
+- [ASWebAuthenticationURLHandler.swift](https://raw.githubusercontent.com/OAuthSwift/OAuthSwift/main/Sources/Handler/ASWebAuthenticationURLHandler.swift): the sign-in sheet of the system.
+- [SafariURLHandler.swift](https://raw.githubusercontent.com/OAuthSwift/OAuthSwift/main/Sources/Handler/SafariURLHandler.swift): the sign-in page in a `SFSafariViewController`.
+
+## Examples
+
+- [SessionStore.swift](https://raw.githubusercontent.com/OAuthSwift/OAuthSwift/main/Demo/Common/SessionStore.swift): the tokens and the DPoP key saved in the Keychain, from the demo application.
+- [ViewController.swift](https://raw.githubusercontent.com/OAuthSwift/OAuthSwift/main/Demo/Common/ViewController.swift): the demo application, with one function per provider (URLs, scopes, parameters) and test requests.
+- [WebViewController.swift](https://raw.githubusercontent.com/OAuthSwift/OAuthSwift/main/Demo/Common/WebViewController.swift): the sign-in page in a web view of the application, a subclass of `OAuthWebViewController`.
+
+## Optional
+
+- [AGENTS.md](https://raw.githubusercontent.com/OAuthSwift/OAuthSwift/main/AGENTS.md): for agents which modify the library itself: commands, rules, values written in several places.
+- [CONTRIBUTING.md](https://raw.githubusercontent.com/OAuthSwift/OAuthSwift/main/.github/CONTRIBUTING.md): how to contribute.
+- [OAuthSwiftDPoPTests.swift](https://raw.githubusercontent.com/OAuthSwift/OAuthSwift/main/OAuthSwiftTests/OAuthSwiftDPoPTests.swift): the tests of DPoP, with a local server.
