@@ -8,6 +8,9 @@ Swift based OAuth library for iOS, macOS, tvOS, watchOS and visionOS.
 
 Requires iOS 17.0, macOS 14.0, tvOS 17.0 or watchOS 10.0.
 
+- New to OAuthSwift? Follow the [integration guide](Docs/Integration.md): a complete sign-in, step by step.
+- Updating from an older version? Read the [migration guide](Docs/Migration.md).
+
 ## Support OAuth1.0, OAuth2.0
 
 Twitter, Flickr, Github, Instagram, Foursquare, Fitbit, Withings, Linkedin, Dropbox, Dribbble, Salesforce, BitBucket, GoogleDrive, Smugmug, Intuit, Zaim, Tumblr, Slack, Uber, Facebook, Spotify, SoundCloud, Twitch, Reddit, etc
@@ -494,6 +497,8 @@ The demo application, signing in with GitHub. The keys, the token and the person
 ## Contributing
 
 See [CONTRIBUTING.md](.github/CONTRIBUTING.md)
+
+AI coding agents which work in this repository: see [AGENTS.md](AGENTS.md).
 
 ### Demo application
 
