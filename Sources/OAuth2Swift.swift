@@ -12,6 +12,7 @@ open class OAuth2Swift: OAuthSwift {
 
     /// If your oauth provider need to use basic authentification
     /// set value to true (default: false)
+    /// The header is sent with the token requests: the exchange of the code and the renewal of the token.
     open var accessTokenBasicAuthentification = false
 
     /// Set to true to deactivate state check. Be careful of CSRF
@@ -253,7 +254,8 @@ open class OAuth2Swift: OAuthSwift {
     open func renewAccessToken(withRefreshToken refreshToken: String, parameters: OAuthSwift.Parameters? = nil, headers: OAuthSwift.Headers? = nil, customKeypath: String? = nil, customAccessTokenParams: [String: String]? = nil, completionHandler completion: @escaping TokenCompletionHandler) -> OAuthSwiftRequestHandle? {
         return self.client.renewAccessToken(accessTokenUrl: self.accessTokenUrl, withRefreshToken: refreshToken,
                                             parameters: parameters ?? OAuthSwift.Parameters(),
-                                            headers: headers, customKeypath: customKeypath, customAccessTokenParams: customAccessTokenParams,
+                                            headers: headers, accessTokenBasicAuthentification: self.accessTokenBasicAuthentification,
+                                            customKeypath: customKeypath, customAccessTokenParams: customAccessTokenParams,
                                             completionHandler: completion)
     }
 

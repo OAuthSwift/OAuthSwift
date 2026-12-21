@@ -70,6 +70,39 @@ class TestServer {
         v1Lock.unlock()
     }
 
+    // MARK: OAuth 2 token requests
+    /// Answers 401 with an expired token error until the access token of the server is presented
+    var resourceURLV2: String { return "\(v2)resource" }
+
+    struct TokenRequest {
+        let authorization: String?
+        let parameters: [String: String]
+    }
+    private let tokenLock = NSLock()
+    private var _tokenRequests = [TokenRequest]()
+    /// Token requests received by the server at "2/accessToken"
+    var tokenRequests: [TokenRequest] {
+        tokenLock.lock()
+        defer { tokenLock.unlock() }
+        return _tokenRequests
+    }
+
+    func resetTokenRequests() {
+        tokenLock.lock()
+        _tokenRequests = []
+        tokenLock.unlock()
+    }
+
+    private func recordTokenRequest(_ request: HttpRequest) {
+        var parameters = [String: String]()
+        for (name, value) in request.parseUrlencodedForm() {
+            parameters[name] = value
+        }
+        tokenLock.lock()
+        _tokenRequests.append(TokenRequest(authorization: request.headers["authorization"], parameters: parameters))
+        tokenLock.unlock()
+    }
+
     // MARK: DPoP
     var dpopAccessTokenURL: String { return "\(v2)dpop/accessToken" }
     var dpopResourceURL: String { return "\(v2)dpop/resource" }
@@ -163,7 +196,8 @@ class TestServer {
                 return HttpResponse.BadRequest
             }*/
             // TODO check body for consumer key, etc...
-            
+            self.recordTokenRequest(request)
+
             switch self.accessReturnType {
             case .json:
                 return .ok(.json(["access_token":self.oauth_token, "id_token":self.id_token] as AnyObject))
@@ -177,6 +211,12 @@ class TestServer {
         }
         server["2/expire"] = { request in
             return HttpResponse.raw(401, "Unauthorized",["WWW-Authenticate": "Bearer realm=\"example\",error=\"invalid_token\",error_description=\"The access token expired\""], nil)
+        }
+        server["2/resource"] = { request in
+            guard request.headers["authorization"] == "Bearer \(self.oauth_token)" else {
+                return HttpResponse.raw(401, "Unauthorized", ["WWW-Authenticate": "Bearer realm=\"example\",error=\"invalid_token\",error_description=\"The access token expired\""], nil)
+            }
+            return .ok(.text("resource"))
         }
 
         // The authorization server requires a nonce in the DPoP proof

@@ -347,7 +347,7 @@ oauthswift.authorize(
 }
 ```
 
-If the server wants the client id and the secret in a `Authorization: Basic` header of the token request, set `oauthswift.accessTokenBasicAuthentification = true`.
+If the server wants the client id and the secret in a `Authorization: Basic` header of the token request, set `oauthswift.accessTokenBasicAuthentification = true`. The header is then sent when the code is exchanged and when the token is renewed, by `renewAccessToken` and by `startAuthorizedRequest`.
 
 ### Other ways to open the sign-in page
 

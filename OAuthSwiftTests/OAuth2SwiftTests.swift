@@ -143,6 +143,93 @@ class OAuth2SwiftTests: XCTestCase {
         waitForExpectations(timeout: DefaultTimeout, handler: nil)
     }
     
+    // MARK: token renewal
+
+    let refreshToken = "refreshkey"
+    /// client id and secret, as the `Authorization` header of the token request
+    var basicAuthorization: String {
+        return "Basic " + Data("\(server.valid_key):\(server.valid_secret)".utf8).base64EncodedString()
+    }
+
+    func makeOAuthForRenewal(basicAuthentification: Bool) -> OAuth2Swift {
+        let oauth = OAuth2Swift(
+            consumerKey: server.valid_key,
+            consumerSecret: server.valid_secret,
+            authorizeUrl: server.authorizeURLV2,
+            accessTokenUrl: server.accessTokenURLV2,
+            responseType: "code"
+        )
+        oauth.accessTokenBasicAuthentification = basicAuthentification
+        oauth.client.credential.oauthToken = "expired"
+        oauth.client.credential.oauthRefreshToken = refreshToken
+        server.accessReturnType = .json
+        server.resetTokenRequests()
+        return oauth
+    }
+
+    func renewAccessToken(_ oauth: OAuth2Swift) {
+        let expectation = self.expectation(description: "renewal should succeed")
+        oauth.renewAccessToken(withRefreshToken: refreshToken) { result in
+            if case .failure(let error) = result {
+                XCTFail("The renewal should not fail. \(error)")
+            }
+            expectation.fulfill()
+        }
+        waitForExpectations(timeout: DefaultTimeout, handler: nil)
+    }
+
+    func testRenewAccessTokenWithBasicAuthentification() {
+        serverLock.lock()
+        defer { serverLock.unlock() }
+        let oauth = makeOAuthForRenewal(basicAuthentification: true)
+
+        renewAccessToken(oauth)
+
+        XCTAssertEqual(oauth.client.credential.oauthToken, server.oauth_token)
+        let requests = server.tokenRequests
+        XCTAssertEqual(requests.count, 1)
+        XCTAssertEqual(requests.first?.authorization, basicAuthorization)
+        XCTAssertEqual(requests.first?.parameters["grant_type"], "refresh_token")
+        XCTAssertEqual(requests.first?.parameters["refresh_token"], refreshToken)
+    }
+
+    func testRenewAccessTokenWithoutBasicAuthentification() {
+        serverLock.lock()
+        defer { serverLock.unlock() }
+        let oauth = makeOAuthForRenewal(basicAuthentification: false)
+
+        renewAccessToken(oauth)
+
+        XCTAssertEqual(oauth.client.credential.oauthToken, server.oauth_token)
+        let requests = server.tokenRequests
+        XCTAssertEqual(requests.count, 1)
+        XCTAssertNil(requests.first?.authorization)
+        XCTAssertEqual(requests.first?.parameters["client_id"], server.valid_key)
+        XCTAssertEqual(requests.first?.parameters["client_secret"], server.valid_secret)
+    }
+
+    func testAutomaticRenewalWithBasicAuthentification() {
+        serverLock.lock()
+        defer { serverLock.unlock() }
+        let oauth = makeOAuthForRenewal(basicAuthentification: true)
+
+        let expectation = self.expectation(description: "request should succeed after the renewal")
+        let renewed = self.expectation(description: "the token should be renewed")
+        oauth.startAuthorizedRequest(server.resourceURLV2, method: .GET, parameters: [:], onTokenRenewal: { _ in
+            renewed.fulfill()
+        }, completionHandler: { result in
+            if case .failure(let error) = result {
+                XCTFail("The request should not fail. \(error)")
+            }
+            expectation.fulfill()
+        })
+        waitForExpectations(timeout: DefaultTimeout, handler: nil)
+
+        let requests = server.tokenRequests
+        XCTAssertEqual(requests.count, 1)
+        XCTAssertEqual(requests.first?.authorization, basicAuthorization)
+    }
+
     func testExpire() {
         let expectation = self.expectation(description: "request should failed")
 
