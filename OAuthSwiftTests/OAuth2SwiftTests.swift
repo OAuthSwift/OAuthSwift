@@ -8,6 +8,15 @@
 
 import XCTest
 @testable import OAuthSwift
+#if os(iOS) || os(macOS)
+import AuthenticationServices
+#endif
+
+/// Opens no page: the test gives the result of the sign-in itself
+private class NoPageURLHandler: NSObject, OAuthSwiftURLHandlerType {
+    func handle(_ url: URL) {
+    }
+}
 
 class OAuth2SwiftTests: XCTestCase {
     
@@ -229,6 +238,70 @@ class OAuth2SwiftTests: XCTestCase {
         XCTAssertEqual(requests.count, 1)
         XCTAssertEqual(requests.first?.authorization, basicAuthorization)
     }
+
+    // MARK: result of the sign-in sheet of the system
+
+    #if os(iOS) || os(macOS)
+    /// Start an authorization, give it the result of the sheet and return what the completion handler receives
+    func authorize(sessionResult: (_ state: String) -> (callbackURL: URL?, error: Error?)) -> Result<OAuthSwift.TokenSuccess, OAuthSwiftError>? {
+        serverLock.lock()
+        defer { serverLock.unlock() }
+        let oauth = OAuth2Swift(
+            consumerKey: server.valid_key,
+            consumerSecret: server.valid_secret,
+            authorizeUrl: server.authorizeURLV2,
+            accessTokenUrl: server.accessTokenURLV2,
+            responseType: "code"
+        )
+        server.accessReturnType = .json
+        oauth.authorizeURLHandler = NoPageURLHandler()
+        // nothing is registered for the scheme "test": the handler gives the result itself
+        let handler = ASWebAuthenticationURLHandler(callbackUrlScheme: "test", presentationContextProvider: nil, handlesCallbackURL: true)
+
+        var received: Result<OAuthSwift.TokenSuccess, OAuthSwiftError>?
+        let expectation = self.expectation(description: "the completion handler should be called")
+        let state = generateState(withLength: 20)
+        oauth.authorize(withCallbackURL: callbackURL, scope: "all", state: state) { result in
+            received = result
+            expectation.fulfill()
+        }
+        let result = sessionResult(state)
+        handler.sessionDidComplete(callbackURL: result.callbackURL, error: result.error)
+        waitForExpectations(timeout: DefaultTimeout, handler: nil)
+        return received
+    }
+
+    func testWebAuthenticationCallbackURL() {
+        let result = authorize { state in
+            (URL(string: "\(self.callbackURL)?code=code&state=\(state)"), nil)
+        }
+        guard case .success(let (credential, _, _))? = result else {
+            XCTFail("The authorization should succeed. \(String(describing: result))")
+            return
+        }
+        XCTAssertEqual(credential.oauthToken, server.oauth_token)
+    }
+
+    func testWebAuthenticationCancelled() {
+        let result = authorize { _ in
+            (nil, ASWebAuthenticationSessionError(.canceledLogin))
+        }
+        guard case .failure(.cancelled)? = result else {
+            XCTFail("The authorization should be cancelled. \(String(describing: result))")
+            return
+        }
+    }
+
+    func testWebAuthenticationError() {
+        let result = authorize { _ in
+            (nil, NSError(domain: "test", code: 5, userInfo: [NSLocalizedDescriptionKey: "Sign-in failed"]))
+        }
+        guard case .failure(.serverError)? = result else {
+            XCTFail("The authorization should fail with the error of the session. \(String(describing: result))")
+            return
+        }
+    }
+    #endif
 
     func testExpire() {
         let expectation = self.expectation(description: "request should failed")

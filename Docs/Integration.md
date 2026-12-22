@@ -74,7 +74,7 @@ Some providers accept only `https` redirect URIs. Then use a page of your own si
 
 ## 3. Give the callback URL to OAuthSwift
 
-When the application is opened with the callback URL, pass it to `OAuthSwift.handle(url:)`. This step is needed with the sign-in sheet of the system too: the handler of OAuthSwift opens the callback URL through the application.
+When the application is opened with the callback URL, pass it to `OAuthSwift.handle(url:)`. This step is needed with the sign-in sheet of the system too: the handler of OAuthSwift opens the callback URL through the application. To do without it, see [The sign-in sheet without registering the scheme](#the-sign-in-sheet-without-registering-the-scheme).
 
 SwiftUI:
 
@@ -355,12 +355,30 @@ Set `oauthswift.authorizeURLHandler` before calling `authorize`.
 
 | Handler | What the user sees | When to use it |
 | --- | --- | --- |
-| `ASWebAuthenticationURLHandler(callbackUrlScheme:presentationContextProvider:)` | the sign-in sheet of the system, which shares the session of Safari | the default choice on iOS |
+| `ASWebAuthenticationURLHandler(callbackUrlScheme:presentationContextProvider:)` | the sign-in sheet of the system, which shares the session of Safari | the default choice on iOS; also on macOS, where it is a window of the system |
 | `SafariURLHandler(viewController:oauthSwift:)` | a `SFSafariViewController` presented by your view controller | when you need to present the page yourself |
 | a subclass of `OAuthWebViewController` | your own `WKWebView` | when the two others cannot be used; some providers (Google for instance) refuse embedded web views |
 | `OAuthSwiftOpenURLExternally.sharedInstance` | the web browser, outside the application | macOS, and the value used when none is set |
 
 Do not use `SafariURLHandler` in an application built with Mac Catalyst: there, `SFSafariViewController` opens the web browser and closes itself at once, the handler takes it for a cancellation and the completion handler of `authorize` is never called. Use `ASWebAuthenticationURLHandler`, which works on iOS and with Mac Catalyst.
+
+#### The sign-in sheet without registering the scheme
+
+By default `ASWebAuthenticationURLHandler` opens the callback URL through the application, and the steps 2 and 3 are needed. With `handlesCallbackURL: true`, the handler gives the result of the sign-in to OAuthSwift itself:
+
+```swift
+oauthswift.authorizeURLHandler = ASWebAuthenticationURLHandler(
+    callbackUrlScheme: "myapp",
+    presentationContextProvider: self,
+    handlesCallbackURL: true
+)
+```
+
+- the scheme does not have to be registered in `Info.plist` (it is still the scheme of the redirect URI registered at the provider)
+- the application does not call `OAuthSwift.handle(url:)`
+- when the user closes the sheet, the completion handler of `authorize` is always called, with `.cancelled` (OAuth 2.0) or `.missingToken` (OAuth 1.0a)
+
+On macOS the handler always works this way, whatever the value of `handlesCallbackURL`. There, `presentationAnchor(for:)` returns a window of the application, for instance `NSApplication.shared.keyWindow ?? ASPresentationAnchor()`.
 
 ### DPoP (sender-constrained tokens)
 

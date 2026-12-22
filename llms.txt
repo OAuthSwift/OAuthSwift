@@ -6,7 +6,7 @@ What to know before writing code with OAuthSwift:
 
 - Write the API of the versions 2 and 3: one completion handler which receives a `Result`. The pairs of `success:` and `failure:` closures of the versions 1.x, common in older articles, do not compile.
 - Keep the `OAuth2Swift` or `OAuth1Swift` object in a property. If it is released before the callback, the sign-in fails with `OAuthSwiftError.retain`.
-- The application must give the callback URL to `OAuthSwift.handle(url:)`, with the sign-in sheet of the system too. Filter the URL on its scheme, not on its host.
+- The application must give the callback URL to `OAuthSwift.handle(url:)`, with the sign-in sheet of the system too, unless `ASWebAuthenticationURLHandler` is created with `handlesCallbackURL: true`. Filter the URL on its scheme, not on its host.
 - Register the scheme of the callback URL in `Info.plist`, and the callback URL as redirect URI at the provider.
 - With `responseType: "code"`, `accessTokenUrl` is needed.
 - OAuthSwift stores nothing. Save `OAuthSwiftCredential` (it is `Codable`) in a protected place such as the Keychain, restore it at launch, and save it again when a token is renewed.

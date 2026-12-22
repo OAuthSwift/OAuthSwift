@@ -90,11 +90,13 @@ open class OAuth2Swift: OAuthSwift {
             return false
         }
 
-        #if targetEnvironment(macCatalyst) || os(iOS)
-        if #available(iOS 13.0, macCatalyst 13.0, *),
+        #if os(iOS) || os(macOS)
+        if #available(iOS 13.0, macCatalyst 13.0, macOS 10.15, *),
            ASWebAuthenticationURLHandler.isCancelledError(domain: domain, code: code) {
             return true
         }
+        #endif
+        #if os(iOS)
         #if !targetEnvironment(macCatalyst)
         if #available(iOS 11, *),
            SFAuthenticationURLHandler.isCancelledError(domain: domain, code: code) {

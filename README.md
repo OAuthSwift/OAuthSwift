@@ -319,7 +319,7 @@ To change this behavior you must set an `OAuthSwiftURLHandlerType`, simple proto
 oauthswift.authorizeURLHandler = ..
 ```
 
-#### Use the ASWebAuthenticationSession (iOS 13)
+#### Use the ASWebAuthenticationSession (iOS, macOS)
 
 A default implementation of `OAuthSwiftURLHandlerType` is provided using the `ASWebAuthenticationSession`, the sign-in sheet of the system.
 
@@ -329,6 +329,18 @@ oauthswift.authorizeURLHandler = ASWebAuthenticationURLHandler(
     presentationContextProvider: self // an ASWebAuthenticationPresentationContextProviding, your view controller for instance
 )
 ```
+
+By default the handler opens the callback URL through the application, which gives it to `OAuthSwift.handle(url:)` as described above. With `handlesCallbackURL: true`, the handler gives the result of the sign-in to OAuthSwift itself: the URL scheme does not have to be registered in `Info.plist`, the application does not call `OAuthSwift.handle(url:)`, and a cancellation is always reported.
+
+```swift
+oauthswift.authorizeURLHandler = ASWebAuthenticationURLHandler(
+    callbackUrlScheme: "oauth-swift",
+    presentationContextProvider: self,
+    handlesCallbackURL: true
+)
+```
+
+On macOS the handler always works this way. The sign-in page is displayed in a window of the system, which closes itself, instead of a tab of the web browser.
 
 #### Use the SFSafariViewController
 
