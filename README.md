@@ -39,13 +39,13 @@ section, drag and drop OAuthSwift.framework from the Carthage/Build/iOS folder o
 
 ### Support CocoaPods
 
-* Podfile
+CocoaPods trunk is read-only since December 2nd 2026, and the last version on trunk is 2.2.0. For the versions 3, give the Git tag in the `Podfile`:
 
 ```ruby
 platform :ios, '17.0'
 use_frameworks!
 
-pod 'OAuthSwift', '~> 3.1.0'
+pod 'OAuthSwift', :git => 'https://github.com/OAuthSwift/OAuthSwift.git', :tag => '3.1.0'
 ```
 
 ### Swift Package Manager Support

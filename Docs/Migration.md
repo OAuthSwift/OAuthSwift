@@ -14,7 +14,7 @@ No public API was removed or renamed between 3.0.0 and 3.1.0, and the requiremen
 
 ### 1. Update the dependency
 
-With Swift Package Manager, `.upToNextMajor(from: "3.0.0")` already takes 3.1.0: update the package. With CocoaPods and Carthage, `~> 3.0.0` stops before 3.1.0: write `~> 3.1.0`.
+With Swift Package Manager, `.upToNextMajor(from: "3.0.0")` already takes 3.1.0: update the package. With Carthage, `~> 3.0.0` stops before 3.1.0: write `~> 3.1.0`. With CocoaPods, give the Git tag: `pod 'OAuthSwift', :git => 'https://github.com/OAuthSwift/OAuthSwift.git', :tag => '3.1.0'`.
 
 ### 2. Check these points
 
@@ -59,11 +59,11 @@ Swift Package Manager:
 .package(url: "https://github.com/OAuthSwift/OAuthSwift.git", .upToNextMajor(from: "3.1.0"))
 ```
 
-CocoaPods:
+CocoaPods, with the Git tag (CocoaPods trunk is read-only since December 2nd 2026 and its last version is 2.2.0):
 
 ```ruby
 platform :ios, '17.0'
-pod 'OAuthSwift', '~> 3.1.0'
+pod 'OAuthSwift', :git => 'https://github.com/OAuthSwift/OAuthSwift.git', :tag => '3.1.0'
 ```
 
 Carthage:

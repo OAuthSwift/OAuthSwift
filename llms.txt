@@ -8,6 +8,7 @@ What to know before writing code with OAuthSwift:
 - Keep the `OAuth2Swift` or `OAuth1Swift` object in a property. If it is released before the callback, the sign-in fails with `OAuthSwiftError.retain`.
 - The application must give the callback URL to `OAuthSwift.handle(url:)`, with the sign-in sheet of the system too, unless `ASWebAuthenticationURLHandler` is created with `handlesCallbackURL: true`. Filter the URL on its scheme, not on its host.
 - Register the scheme of the callback URL in `Info.plist`, and the callback URL as redirect URI at the provider.
+- With CocoaPods, give the Git tag: `pod 'OAuthSwift', :git => 'https://github.com/OAuthSwift/OAuthSwift.git', :tag => '3.1.0'`. CocoaPods trunk is read-only and has no version after 2.2.0.
 - With `responseType: "code"`, `accessTokenUrl` is needed.
 - OAuthSwift stores nothing. Save `OAuthSwiftCredential` (it is `Codable`) in a protected place such as the Keychain, restore it at launch, and save it again when a token is renewed.
 - `startAuthorizedRequest` renews an expired access token with the refresh token. The functions of `oauthswift.client` do not.

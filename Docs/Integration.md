@@ -49,7 +49,9 @@ targets: [
 ]
 ```
 
-CocoaPods: `pod 'OAuthSwift', '~> 3.1.0'`. Carthage: `github "OAuthSwift/OAuthSwift" ~> 3.1.0`.
+Carthage: `github "OAuthSwift/OAuthSwift" ~> 3.1.0`.
+
+CocoaPods: `pod 'OAuthSwift', :git => 'https://github.com/OAuthSwift/OAuthSwift.git', :tag => '3.1.0'`. CocoaPods trunk is read-only since December 2nd 2026 and its last version is 2.2.0, so `pod 'OAuthSwift', '~> 3.1.0'` does not work.
 
 ## 2. Register the callback URL
 

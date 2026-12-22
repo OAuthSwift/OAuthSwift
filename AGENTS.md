@@ -4,7 +4,7 @@ Instructions for AI coding agents which work **in this repository**. To use OAut
 
 ## What this is
 
-OAuthSwift is a Swift library for OAuth 1.0a and OAuth 2.0 on iOS, macOS, tvOS, watchOS and visionOS. It is distributed with Swift Package Manager, CocoaPods and Carthage. On Apple platforms it depends on no other library. The current version is 3.1.0.
+OAuthSwift is a Swift library for OAuth 1.0a and OAuth 2.0 on iOS, macOS, tvOS, watchOS and visionOS. It is distributed with Swift Package Manager and Carthage, and with CocoaPods from the Git tag only: CocoaPods trunk is read-only since December 2nd 2026 and its last version is 2.2.0, so a new version cannot be published there and `pod 'OAuthSwift', '~> 3.1.0'` does not work. On Apple platforms it depends on no other library. The current version is 3.1.0.
 
 ## Layout
 
@@ -75,7 +75,7 @@ Change all of them together.
 
 | Value | Places |
 | --- | --- |
-| Version | `OAuthSwift.podspec`, the installation examples of `README.md` and of `Docs/`, `.github/ISSUE_TEMPLATE.md` |
+| Version | `OAuthSwift.podspec`, the installation examples of `README.md` and of `Docs/`, `.github/ISSUE_TEMPLATE.md`, `AGENTS.md`, `llms.txt` |
 | Minimum OS versions | `OAuthSwift.podspec`, `Package.swift`, `OAuthSwift.xcodeproj`, `Podfile`, `README.md`, `Docs/Integration.md`, `Docs/Migration.md` |
 
 ### Documentation
