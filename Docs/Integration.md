@@ -380,6 +380,17 @@ oauthswift.authorizeURLHandler = ASWebAuthenticationURLHandler(
 
 On macOS the handler always works this way, whatever the value of `handlesCallbackURL`. There, `presentationAnchor(for:)` returns a window of the application, for instance `NSApplication.shared.keyWindow ?? ASPresentationAnchor()`.
 
+### In an application extension
+
+An application extension (a widget, a share extension...) cannot use `UIApplication.shared`: it cannot open a URL, and it does not receive the callback URL. The default handler and the handlers which open the callback URL through the application do not work there. Use the sign-in sheet of the system with `handlesCallbackURL: true`, as in [The sign-in sheet without registering the scheme](#the-sign-in-sheet-without-registering-the-scheme).
+
+To build the library:
+
+- with Swift Package Manager, nothing is needed
+- when the library is compiled with `APPLICATION_EXTENSION_API_ONLY = YES` (a framework target of your own, or a dependency manager which sets it for the libraries of an extension), the compiler refuses `UIApplication.shared`. Add the compilation condition `OAUTH_APP_EXTENSIONS` to the target OAuthSwift (build setting `SWIFT_ACTIVE_COMPILATION_CONDITIONS`), which removes this code.
+
+The condition changes the library for the application which is built with it too: `OAuthSwiftOpenURLExternally` opens nothing on iOS, and `ASWebAuthenticationURLHandler` gives its result only with `handlesCallbackURL: true`.
+
 ### DPoP (sender-constrained tokens)
 
 [DPoP (RFC 9449)](https://datatracker.ietf.org/doc/html/rfc9449) binds the tokens to a private key of the application. It is opt-in: set a signer on the credential before calling `authorize`. In the class above, change `makeOAuth()`:

@@ -12,6 +12,7 @@ What to know before writing code with OAuthSwift:
 - OAuthSwift stores nothing. Save `OAuthSwiftCredential` (it is `Codable`) in a protected place such as the Keychain, restore it at launch, and save it again when a token is renewed.
 - `startAuthorizedRequest` renews an expired access token with the refresh token. The functions of `oauthswift.client` do not.
 - DPoP is opt-in: set `credential.dpopSigner` before `authorize`, and keep the private key with the tokens.
+- In an application extension, use `ASWebAuthenticationURLHandler` with `handlesCallbackURL: true`. If the library is compiled with `APPLICATION_EXTENSION_API_ONLY`, add the compilation condition `OAUTH_APP_EXTENSIONS` to it.
 
 ## Docs
 
