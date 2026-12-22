@@ -6,8 +6,7 @@ Pod::Spec.new do |s|
   s.homepage = 'https://github.com/OAuthSwift/OAuthSwift'
   s.social_media_url = 'http://twitter.com/dongrium'
   s.authors = {
-    'Dongri Jin' => 'dongrify@gmail.com',
-    'Eric Marchand' => 'eric.marchand.n7@gmail.com'
+    'Dongri Jin' => 'dongrium@gmail.com'
   }
   s.weak_frameworks = 'AuthenticationServices'
   s.ios.frameworks = 'SafariServices'
