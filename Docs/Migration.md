@@ -2,10 +2,37 @@
 
 How to update an application to OAuthSwift 3.
 
+- [From 3.0 to 3.1](#from-30-to-31): no change of code
 - [From 2.x to 3.0](#from-2x-to-30): higher minimum OS versions, no change of code
 - [From 1.x to 3.0](#from-1x-to-30): the closures changed in 2.0, the calls must be rewritten
 
 For a new integration, read the [integration guide](Integration.md) instead.
+
+## From 3.0 to 3.1
+
+No public API was removed or renamed between 3.0.0 and 3.1.0, and the requirements are the same: the code of an application written for 3.0 compiles without change.
+
+### 1. Update the dependency
+
+With Swift Package Manager, `.upToNextMajor(from: "3.0.0")` already takes 3.1.0: update the package. With CocoaPods and Carthage, `~> 3.0.0` stops before 3.1.0: write `~> 3.1.0`.
+
+### 2. Check these points
+
+- **Renewal with Basic authentication.** With `accessTokenBasicAuthentification = true`, the `Authorization: Basic` header is now sent when the token is renewed too, by `renewAccessToken` and by `startAuthorizedRequest`. 3.0 sent it only when the code was exchanged. Nothing changes when the option is `false`.
+- **Request token of OAuth 1.0a.** The request of the request token is now signed without the token and the token secret of a previous authorization. With 3.0, calling `authorize` again on the same object, after `cancel()` or after a completed authorization, sent the previous token.
+- **Subclasses.**
+  - `OAuthSwiftClient` has two new properties, `timeoutInterval` and `httpShouldHandleCookies`. A subclass which declares a property with one of these names must rename it.
+  - The initializer of `ASWebAuthenticationURLHandler` got a new parameter with a default value, `handlesCallbackURL`. Calls are not affected, but an `override` of it must take the new signature.
+- **macOS.** `ASWebAuthenticationURLHandler` now exists on macOS too. A type of your application with the same name still takes precedence in your module.
+
+### 3. What you can use now
+
+All of it is opt-in.
+
+- **`OAuth1Swift.authorize(withVerifier:)`**: for the providers which display a verification code (out-of-band, callback URL `oob`). See the [integration guide](Integration.md#a-provider-which-displays-a-verification-code).
+- **`handlesCallbackURL`** of `ASWebAuthenticationURLHandler`: the handler gives the result of the sign-in sheet to OAuthSwift itself, without a URL scheme in `Info.plist` nor a call to `OAuthSwift.handle(url:)`. See the [integration guide](Integration.md#the-sign-in-sheet-without-registering-the-scheme).
+- **`ASWebAuthenticationURLHandler` on macOS**: the sign-in page in a window of the system instead of a tab of the web browser.
+- **`timeoutInterval` and `httpShouldHandleCookies`** of `OAuthSwiftClient`: the timeout and the cookies of the requests that the client builds.
 
 ## From 2.x to 3.0
 
@@ -29,20 +56,20 @@ If your application supports older OS versions, stay on 2.2.0: `.upToNextMajor(f
 Swift Package Manager:
 
 ```swift
-.package(url: "https://github.com/OAuthSwift/OAuthSwift.git", .upToNextMajor(from: "3.0.0"))
+.package(url: "https://github.com/OAuthSwift/OAuthSwift.git", .upToNextMajor(from: "3.1.0"))
 ```
 
 CocoaPods:
 
 ```ruby
 platform :ios, '17.0'
-pod 'OAuthSwift', '~> 3.0.0'
+pod 'OAuthSwift', '~> 3.1.0'
 ```
 
 Carthage:
 
 ```text
-github "OAuthSwift/OAuthSwift" ~> 3.0.0
+github "OAuthSwift/OAuthSwift" ~> 3.1.0
 ```
 
 ### 3. Check these points

@@ -30,7 +30,7 @@ OAuthSwift is packaged as a Swift framework. Currently this is the simplest way 
 * Create `Cartfile` file
 
 ```text
-github "OAuthSwift/OAuthSwift" ~> 3.0.0
+github "OAuthSwift/OAuthSwift" ~> 3.1.0
 ```
 
 * Run `carthage update`.
@@ -45,7 +45,7 @@ section, drag and drop OAuthSwift.framework from the Carthage/Build/iOS folder o
 platform :ios, '17.0'
 use_frameworks!
 
-pod 'OAuthSwift', '~> 3.0.0'
+pod 'OAuthSwift', '~> 3.1.0'
 ```
 
 ### Swift Package Manager Support
@@ -58,7 +58,7 @@ let package = Package(
     dependencies: [
         .package(name: "OAuthSwift",
             url: "https://github.com/OAuthSwift/OAuthSwift.git",
-            .upToNextMajor(from: "3.0.0"))
+            .upToNextMajor(from: "3.1.0"))
     ]
 )
 ```

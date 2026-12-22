@@ -4,7 +4,7 @@ Instructions for AI coding agents which work **in this repository**. To use OAut
 
 ## What this is
 
-OAuthSwift is a Swift library for OAuth 1.0a and OAuth 2.0 on iOS, macOS, tvOS, watchOS and visionOS. It is distributed with Swift Package Manager, CocoaPods and Carthage. On Apple platforms it depends on no other library. The current version is 3.0.0.
+OAuthSwift is a Swift library for OAuth 1.0a and OAuth 2.0 on iOS, macOS, tvOS, watchOS and visionOS. It is distributed with Swift Package Manager, CocoaPods and Carthage. On Apple platforms it depends on no other library. The current version is 3.1.0.
 
 ## Layout
 

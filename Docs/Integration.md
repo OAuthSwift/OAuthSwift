@@ -19,7 +19,7 @@ How to add a sign-in with OAuthSwift 3 to an application. This page is self-cont
 
 | | Minimum |
 | --- | --- |
-| OAuthSwift | 3.0.0 |
+| OAuthSwift | 3.1.0 |
 | iOS | 17.0 |
 | macOS | 14.0 |
 | tvOS | 17.0 |
@@ -42,14 +42,14 @@ In a `Package.swift`:
 
 ```swift
 dependencies: [
-    .package(url: "https://github.com/OAuthSwift/OAuthSwift.git", .upToNextMajor(from: "3.0.0"))
+    .package(url: "https://github.com/OAuthSwift/OAuthSwift.git", .upToNextMajor(from: "3.1.0"))
 ],
 targets: [
     .target(name: "MyApp", dependencies: [.product(name: "OAuthSwift", package: "OAuthSwift")])
 ]
 ```
 
-CocoaPods: `pod 'OAuthSwift', '~> 3.0.0'`. Carthage: `github "OAuthSwift/OAuthSwift" ~> 3.0.0`.
+CocoaPods: `pod 'OAuthSwift', '~> 3.1.0'`. Carthage: `github "OAuthSwift/OAuthSwift" ~> 3.1.0`.
 
 ## 2. Register the callback URL
 
