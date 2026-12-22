@@ -573,5 +573,5 @@ To achieve great asynchronous code you can use one of these integration framewor
 
 OAuthSwift is available under the MIT license. See the LICENSE file for more info.
 
-[![License](https://img.shields.io/badge/license-MIT-blue.svg?style=flat)](https://mit-license.org) [![Platform](https://img.shields.io/badge/platform-iOS_macOS_tvOS_watchOS_visionOS-lightgrey.svg?style=flat)](https://developer.apple.com/) [![Language](https://img.shields.io/badge/language-swift-orange.svg?style=flat)](https://developer.apple.com/swift) [![Cocoapod](https://img.shields.io/cocoapods/v/OAuthSwift.svg?style=flat)](https://cocoapods.org/pods/OAuthSwift)
+[![License](https://img.shields.io/badge/license-MIT-blue.svg?style=flat)](https://mit-license.org) [![Platform](https://img.shields.io/badge/platform-iOS_macOS_tvOS_watchOS_visionOS-lightgrey.svg?style=flat)](https://developer.apple.com/) [![Language](https://img.shields.io/badge/language-swift-orange.svg?style=flat)](https://developer.apple.com/swift)
 [![Carthage compatible](https://img.shields.io/badge/Carthage-compatible-4BC51D.svg?style=flat)](https://github.com/Carthage/Carthage) [![Test](https://github.com/OAuthSwift/OAuthSwift/actions/workflows/test.yml/badge.svg)](https://github.com/OAuthSwift/OAuthSwift/actions/workflows/test.yml)
